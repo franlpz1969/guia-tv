@@ -27,6 +27,21 @@ document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-sc
 :root[data-font="sistema"] { --font:system-ui,sans-serif; --cond:system-ui,sans-serif; }
 :root[data-font="serifa"] { --font:Georgia,"Noto Serif",serif; --cond:Georgia,"Noto Serif",serif; }
 :root[data-font="legible"] { --font:Atkinson,system-ui,sans-serif; --cond:Atkinson,system-ui,sans-serif; }
+@font-face { font-family:"Inter"; font-weight:400; font-display:swap; src:url(inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Inter"; font-weight:700; font-display:swap; src:url(inter-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Nunito"; font-weight:400; font-display:swap; src:url(nunito-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Nunito"; font-weight:700; font-display:swap; src:url(nunito-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Roboto Slab"; font-weight:400; font-display:swap; src:url(roboto-slab-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Roboto Slab"; font-weight:700; font-display:swap; src:url(roboto-slab-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Lora"; font-weight:400; font-display:swap; src:url(lora-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Lora"; font-weight:700; font-display:swap; src:url(lora-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Comic Neue"; font-weight:400; font-display:swap; src:url(comic-neue-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family:"Comic Neue"; font-weight:700; font-display:swap; src:url(comic-neue-latin-700-normal.woff2) format("woff2"); }
+:root[data-font="inter"] { --font:"Inter",sans-serif; --cond:"Inter",sans-serif; }
+:root[data-font="nunito"] { --font:"Nunito",sans-serif; --cond:"Nunito",sans-serif; }
+:root[data-font="roboto-slab"] { --font:"Roboto Slab",serif; --cond:"Roboto Slab",serif; }
+:root[data-font="lora"] { --font:"Lora",serif; --cond:"Lora",serif; }
+:root[data-font="comic-neue"] { --font:"Comic Neue",cursive; --cond:"Comic Neue",cursive; }
 :root[data-theme="dark"] { color-scheme:dark; --ink:#0a1122; --bg:#0d1426; --surface:#141d33; --text:#e8ecf5; --muted:#97a2bb; --line:#26314d; --live:#ff5d5d; --tint:#3a1c27; --accent:#e8ecf5; --on-accent:#0d1426; }
 * { box-sizing:border-box; margin:0; padding:0; }
 body { background:var(--bg); color:var(--text); font-family:var(--font); height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; font-variant-numeric:tabular-nums; }
@@ -124,6 +139,8 @@ header { gap:8px; }
 .head-btn, #theme { flex-shrink:0; width:36px; height:36px; border:0; border-radius:8px; background:rgba(255,255,255,.12); color:#fff; font-family:var(--font); font-size:1rem; cursor:pointer; }
 .font-opt.on { background:var(--accent); color:var(--on-accent); }
 #video { background:#000; }
+#font-overlay .sheet { max-height:85vh; overflow-y:auto; }
+#font-close { position:sticky; bottom:0; }
 </style>
 </head>
 <body>
@@ -184,10 +201,15 @@ header { gap:8px; }
 <div class="overlay" id="font-overlay">
   <div class="sheet">
     <h2>Tipo de letra</h2>
-    <button class="fav-btn secondary font-opt" type="button" data-font="barlow" style="font-family:Barlow">Barlow (actual)</button>
+    <button class="fav-btn secondary font-opt" type="button" data-font="barlow" style="font-family:Barlow">Barlow</button>
     <button class="fav-btn secondary font-opt" type="button" data-font="sistema" style="font-family:system-ui">La del móvil</button>
     <button class="fav-btn secondary font-opt" type="button" data-font="serifa" style="font-family:Georgia,serif">Con remates</button>
     <button class="fav-btn secondary font-opt" type="button" data-font="legible" style="font-family:Atkinson">Alta legibilidad</button>
+    <button class="fav-btn secondary font-opt" type="button" data-font="inter" style="font-family:'Inter'">Moderna</button>
+    <button class="fav-btn secondary font-opt" type="button" data-font="nunito" style="font-family:'Nunito'">Redondeada</button>
+    <button class="fav-btn secondary font-opt" type="button" data-font="roboto-slab" style="font-family:'Roboto Slab'">Robusta</button>
+    <button class="fav-btn secondary font-opt" type="button" data-font="lora" style="font-family:'Lora'">Elegante</button>
+    <button class="fav-btn secondary font-opt" type="button" data-font="comic-neue" style="font-family:'Comic Neue'">Informal</button>
     <button class="fav-btn" id="font-close">Hecho</button>
   </div>
 </div>
@@ -622,7 +644,9 @@ async function loadGuide() {
     if (!response.ok) throw new Error(response.status);
     applyGuide(await response.json());
     const last = Math.max(...CHANNELS.filter(c => !c.extra).flatMap(c => c.events.map(e => e.hi)));
-    info.textContent = "Guía hasta el " + new Date(last * 1000).toLocaleDateString("es-ES", {day: "numeric", month: "short"});
+    const made = new Date(response.headers.get("last-modified"));
+    info.textContent = "Guía hasta el " + new Date(last * 1000).toLocaleDateString("es-ES", {day: "numeric", month: "short"})
+      + (made.getTime() ? ", actualizada " + when(made.getTime() / 1000) : "");
     renderAll();
   } catch (e) {
     info.textContent = "No se ha podido cargar la guía";
@@ -710,7 +734,7 @@ function setFont(f) {
 setFont(document.documentElement.dataset.font || "barlow");
 document.getElementById("font-btn").onclick = () => fontOverlay.classList.add("show");
 fontOverlay.onclick = e => {
-  const b = e.target.closest("[data-font]");
+  const b = e.target.closest(".font-opt");
   if (b) {
     setFont(b.dataset.font);
     try { localStorage.setItem("font", b.dataset.font); } catch (err) {}
@@ -793,7 +817,8 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
 }));
 try { document.querySelector(`nav button[data-tab="${localStorage.getItem("tab")}"]`)?.click(); } catch (e) {}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); loadGuide(); } });
+addEventListener("online", loadGuide);
 </script>
 </body>
 </html>

@@ -2,7 +2,7 @@ name: Actualizar guía
 
 on:
   schedule:
-    - cron: "17 5,13 * * *"   # dos veces al día (hora UTC)
+    - cron: "17 */4 * * *"   # cada 4 horas
   workflow_dispatch:
   push:
     branches: [main]
