@@ -256,6 +256,10 @@ body[data-tab="ahora"] #main { scroll-padding-bottom:70px; }
   ::view-transition-new(sheet) { animation:sheet .38s cubic-bezier(.2,.8,.2,1); }
 }
 @keyframes iris { from { clip-path:circle(0 at calc(100% - 70px) calc(100% - 115px)); } to { clip-path:circle(150vmax at calc(100% - 70px) calc(100% - 115px)); } }
+#sources-btn { border:0; background:none; padding:2px 6px; color:inherit; font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; }
+#sources dt { margin-top:12px; font-weight:600; }
+#sources dd { color:var(--muted); line-height:1.45; }
+#sources a { color:var(--text); }
 </style>
 </head>
 <body data-tab="ahora">
@@ -292,7 +296,7 @@ body[data-tab="ahora"] #main { scroll-padding-bottom:70px; }
   <div id="favoritos" class="section"></div>
   <div id="results"></div>
 </div>
-<footer><span id="guide-info">Cargando la guía…</span> · Datos de TDTChannels y guías abiertas</footer>
+<footer><span id="guide-info">Cargando la guía…</span> · <button id="sources-btn" type="button">Fuentes</button></footer>
 
 <div class="overlay" id="player">
   <div class="sheet">
@@ -334,6 +338,20 @@ body[data-tab="ahora"] #main { scroll-padding-bottom:70px; }
   <div class="zhint" id="zap-pos"></div>
   <button id="zap-close" type="button" aria-label="Cerrar zapping">✕</button>
   <div class="ztrack" id="ztrack" tabindex="-1"></div>
+</div>
+
+<div class="overlay" id="sources">
+  <div class="sheet">
+    <h2>Fuentes</h2>
+    <dl>
+      <dt>Programación de España</dt><dd><a href="https://www.tdtchannels.com/" target="_blank" rel="noopener">TDTChannels</a></dd>
+      <dt>Reino Unido y Portugal</dt><dd><a href="https://github.com/riverpso/epg" target="_blank" rel="noopener">riverpso/epg</a></dd>
+      <dt>Francia e Italia</dt><dd><a href="https://github.com/worldwide-tv-logos/epg" target="_blank" rel="noopener">worldwide-tv-logos/epg</a></dd>
+      <dt>Carátulas</dt><dd>Enlazadas por esas guías desde Movistar Plus+, RTVE, Orange TV, EITB y otras webs. Pertenecen a sus titulares.</dd>
+      <dt>Emisiones en directo</dt><dd>Enlaces públicos recopilados por TDTChannels y webs oficiales de cada cadena.</dd>
+    </dl>
+    <button class="fav-btn" id="sources-close" type="button">Cerrar</button>
+  </div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -1018,6 +1036,10 @@ document.getElementById("player-full").onclick = () => {
   const go = video.requestFullscreen || video.webkitRequestFullscreen || video.webkitEnterFullscreen;
   if (go) go.call(video);
 };
+
+const sources = document.getElementById("sources");
+document.getElementById("sources-btn").onclick = () => sources.classList.add("show");
+sources.onclick = e => { if (e.target === sources || e.target.id === "sources-close") sources.classList.remove("show"); };
 
 // Compartir un programa; si el navegador no puede, se copia el texto
 document.getElementById("sheet-share").onclick = async e => {

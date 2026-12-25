@@ -1,5 +1,5 @@
 // Siempre intenta la red; la copia guardada solo se usa sin conexión
-const CACHE = "guia-v7";
+const CACHE = "guia-v8";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "guia.json", "favicon.svg", "manifest.json"])));
   self.skipWaiting();
