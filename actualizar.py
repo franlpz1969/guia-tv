@@ -30,6 +30,17 @@ def clean(text):
     return (text or "").replace("<", "‹").replace(">", "›").replace('"', "”")
 
 
+MOVISTAR = "https://www.movistarplus.es/recorte/n/caratula5/"
+
+
+def cover(url):
+    """Carátula del programa; el prefijo más repetido se abrevia con ~ para aligerar el fichero."""
+    url = url or ""
+    if not re.fullmatch(r"https://[^\s\"'<>]+", url):
+        return None
+    return "~" + url[len(MOVISTAR):] if url.startswith(MOVISTAR) else url
+
+
 def build(source, now):
     names = {v: k for k, v in PRINCIPALES.items()}
     guide, seen = [], set()
@@ -43,7 +54,11 @@ def build(source, now):
             desc = clean(e.get("d"))
             if extra and len(desc) > 160:
                 desc = desc[:160].rstrip() + "…"
-            events.append({"hi": int(e["hi"]), "hf": int(e["hf"]), "t": clean(e["t"]), "d": desc, "g": e.get("g")})
+            event = {"hi": int(e["hi"]), "hf": int(e["hf"]), "t": clean(e["t"]), "d": desc, "g": e.get("g")}
+            image = cover(e.get("c"))
+            if image and e["hf"] > now:
+                event["c"] = image
+            events.append(event)
         if events and name not in seen:
             seen.add(name)
             guide.append({"name": name, "events": sorted(events, key=lambda e: e["hi"])})

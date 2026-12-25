@@ -7,7 +7,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from actualizar import clean
+from actualizar import clean, cover
 
 RIVER = "https://raw.githubusercontent.com/riverpso/epg/main/"
 DIARIA = "https://github.com/worldwide-tv-logos/epg/releases/download/{}/{}.xml.gz"
@@ -57,8 +57,15 @@ def read(data, wanted, events, now, by_name=False):
                     desc = clean(node.findtext("desc"))
                     if len(desc) > 160:
                         desc = desc[:160].rstrip() + "…"
-                    events.setdefault(name, {})[start] = {
-                        "hi": start, "hf": stop, "t": clean(node.findtext("title")), "d": desc, "g": None}
+                    kinds = [(c.text or "").lower() for c in node.findall("category")]
+                    film = any(k.startswith(("film", "téléfilm", "cinéma", "cinema")) for k in kinds)
+                    event = {"hi": start, "hf": stop, "t": clean(node.findtext("title")), "d": desc,
+                             "g": "FILM" if film else None}
+                    icon = node.find("icon")
+                    image = cover(icon.get("src")) if icon is not None else None
+                    if image and stop > now:
+                        event["c"] = image
+                    events.setdefault(name, {})[start] = event
             node.clear()
 
 
