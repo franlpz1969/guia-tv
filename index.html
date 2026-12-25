@@ -205,6 +205,57 @@ body[data-tab="ahora"] .filters button.on { background:#fff; color:#101c33; }
 @keyframes rise { from { opacity:0; transform:translateY(10px); } }
 @keyframes sheet { from { transform:translateY(40%); opacity:.4; } }
 @keyframes pop { 50% { transform:scale(1.25); } }
+/* Ficha: cabecera con la carátula de fondo */
+#overlay .sheet { padding-top:0; border-top:0; }
+.sheet-art { position:relative; isolation:isolate; overflow:hidden; margin:0 -18px 14px; padding:26px 18px 18px; color:#fff; background:linear-gradient(150deg, var(--sheet,var(--ink)), color-mix(in srgb,var(--sheet,var(--ink)) 40%,#050914)); }
+.sheet-art::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(transparent, rgba(5,9,20,.8)), color-mix(in srgb,var(--sheet,var(--ink)) 45%,rgba(5,9,20,.35)); }
+.sheet-art img.bg { position:absolute; z-index:-2; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); filter:blur(22px) saturate(1.3); border-radius:0; }
+.sheet-art img.cover { box-shadow:0 12px 28px rgba(0,0,0,.5); }
+#overlay .sheet .time { color:rgba(255,255,255,.9); }
+/* Zapping: un canal por pantalla */
+#zap-open { position:fixed; z-index:20; right:14px; bottom:calc(92px + env(safe-area-inset-bottom)); display:none; align-items:center; gap:8px; padding:13px 20px 13px 16px; border:0; border-radius:999px; background:#d93434; color:#fff; font:700 1rem var(--font); box-shadow:0 10px 26px rgba(217,52,52,.45); cursor:pointer; }
+#zap-open svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+body[data-tab="ahora"] #zap-open { display:flex; }
+body[data-tab="ahora"] #main { scroll-padding-bottom:70px; }
+#ahora { padding-bottom:70px; }
+#zap { z-index:90; background:#070d1c; display:none; }
+#zap.show { display:block; }
+.ztrack { height:100%; overflow-y:auto; scroll-snap-type:y mandatory; scrollbar-width:none; overscroll-behavior:contain; outline:none; }
+.ztrack::-webkit-scrollbar { display:none; }
+.zslide { --p:0; position:relative; isolation:isolate; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; color:#fff; display:flex; flex-direction:column; padding:calc(64px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); background:radial-gradient(120% 70% at 70% 15%, var(--c), color-mix(in srgb,var(--c) 28%,#050914) 75%); }
+.zslide .bg { position:absolute; z-index:-3; inset:-50px; width:calc(100% + 100px); height:calc(100% + 100px); object-fit:cover; filter:blur(34px) saturate(1.5); }
+.zslide::before { content:""; position:absolute; z-index:-2; inset:0; background:linear-gradient(color-mix(in srgb,var(--c) 45%,transparent), rgba(5,9,20,.35) 40%, rgba(5,9,20,.92) 78%); }
+.zslide .mark { position:absolute; z-index:-1; left:8px; top:calc(30px + env(safe-area-inset-top)); font:700 min(56vw,340px)/.9 var(--cond); letter-spacing:-.05em; color:rgba(255,255,255,.13); white-space:nowrap; pointer-events:none; }
+.zstage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; perspective:900px; }
+.zstage .cover { height:min(100%,440px); aspect-ratio:2/3; object-fit:cover; border-radius:16px; box-shadow:0 30px 70px rgba(0,0,0,.6); }
+.zslide.live .zstage .cover, .zslide.live .mark { display:none; }
+.zstage video { width:calc(100% + 44px); margin:0 -22px; max-height:100%; background:#000; }
+.zinfo { margin-top:20px; max-width:640px; width:100%; margin-inline:auto; }
+.zinfo .zch { display:flex; align-items:center; gap:10px; font:600 1rem var(--font); }
+.zinfo h2 { margin-top:10px; font:700 clamp(2.1rem,10vw,3.4rem)/1 var(--cond); text-wrap:balance; overflow-wrap:break-word; padding-bottom:.1em; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.zinfo .meta, .zinfo .next { margin-top:8px; font:400 .95rem/1.4 var(--font); color:rgba(255,255,255,.88); }
+.zinfo .next { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.zinfo .track { height:4px; margin-top:14px; border-radius:2px; background:rgba(255,255,255,.28); overflow:hidden; }
+.zinfo .track i { display:block; height:100%; background:#fff; }
+.zmsg { min-height:1.4em; margin-top:8px; font:400 .88rem/1.4 var(--font); color:#fff; }
+.zbtns { display:flex; gap:10px; margin-top:6px; }
+.zbtns > * { flex:1; padding:14px 10px; border:0; border-radius:999px; background:rgba(255,255,255,.18); color:#fff; font:700 1rem var(--font); text-align:center; text-decoration:none; cursor:pointer; }
+.zbtns .go { background:#fff; color:#101c33; }
+#zap-close { position:absolute; z-index:3; right:16px; top:calc(14px + env(safe-area-inset-top)); width:44px; height:44px; border:0; border-radius:50%; background:rgba(5,9,20,.45); color:#fff; font-size:1.2rem; cursor:pointer; }
+.zhint { position:absolute; z-index:3; left:22px; top:calc(25px + env(safe-area-inset-top)); font:600 .9rem var(--font); color:rgba(255,255,255,.9); }
+#zap button:focus-visible, #zap a:focus-visible, #zap-open:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+@media (max-height:560px) { .zstage { display:none; } .zslide.live .zstage { display:flex; } .zslide.live .zinfo h2, .zslide.live .next { display:none; } }
+@media (prefers-reduced-motion: no-preference) {
+  #zap.show { animation:iris .55s cubic-bezier(.3,.7,.2,1); }
+  .zstage .cover { transform:translateY(calc(var(--p) * -60px)) rotateX(calc(var(--p) * 38deg)) scale(calc(1 - max(var(--p), -1 * var(--p)) * .25)); }
+  .zslide .mark { transform:translateY(calc(var(--p) * 220px)); }
+  .zslide .bg { transform:translateY(calc(var(--p) * -50px)); }
+  .zinfo { opacity:calc(1 - max(var(--p), -1 * var(--p)) * 1.6); }
+  html.morph .sheet { animation:none !important; }
+  ::view-transition-group(cover) { animation-duration:.38s; animation-timing-function:cubic-bezier(.3,.8,.2,1); z-index:3; }
+  ::view-transition-new(sheet) { animation:sheet .38s cubic-bezier(.2,.8,.2,1); }
+}
+@keyframes iris { from { clip-path:circle(0 at calc(100% - 70px) calc(100% - 115px)); } to { clip-path:circle(150vmax at calc(100% - 70px) calc(100% - 115px)); } }
 </style>
 </head>
 <body data-tab="ahora">
@@ -278,6 +329,13 @@ body[data-tab="ahora"] .filters button.on { background:#fff; color:#101c33; }
   </div>
 </div>
 
+<button id="zap-open" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>Zapping</button>
+<div class="overlay" id="zap" role="dialog" aria-label="Zapping">
+  <div class="zhint" id="zap-pos"></div>
+  <button id="zap-close" type="button" aria-label="Cerrar zapping">✕</button>
+  <div class="ztrack" id="ztrack" tabindex="-1"></div>
+</div>
+
 <div class="overlay" id="overlay">
   <div class="sheet">
     <div class="sheet-art"><span id="s-art"></span><div><h2 id="s-title"></h2>
@@ -312,7 +370,7 @@ function openSheet(ev, channel) {
   document.querySelector("#overlay .sheet").style.setProperty("--sheet", tileInfo(channel)[1]);
   document.getElementById("sheet-live").hidden = !LIVE[channel];
   document.getElementById("sheet-cal").hidden = ev.hi <= Date.now() / 1000;
-  document.getElementById("s-art").innerHTML = img(ev, "");
+  document.getElementById("s-art").innerHTML = img(ev, "bg") + img(ev, "cover");
   document.getElementById("s-title").textContent = ev.t;
   document.getElementById("s-time").textContent = fmt(ev.hi) + " – " + fmt(ev.hf);
   document.getElementById("s-desc").textContent = ev.d || "Sin descripción.";
@@ -404,11 +462,32 @@ const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "
 function ref(ch, ev) { return `data-c="${CHANNELS.indexOf(ch)}" data-e="${ch.events.indexOf(ev)}"`; }
 function matches(ch, ev) { return !genre || ev.g === genre; }
 document.getElementById("main").addEventListener("click", e => {
-  const el = e.target.closest("[data-c]");
+  if (e.target.closest("[data-live]")) return;
+  const el = e.target.closest("[data-c]") || (e.target.classList.contains("thumb") && e.target.parentNode.querySelector("[data-c]"));
   if (!el) return;
   const ch = CHANNELS[el.dataset.c];
-  openSheet(ch.events[el.dataset.e], ch.name);
+  const from = el.closest(".slide, .film, .item")?.querySelector(".cover, .thumb, .art img");
+  morph(from, () => openSheet(ch.events[el.dataset.e], ch.name));
 });
+function morph(from, open) {
+  if (!from || !from.complete || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return open();
+  const root = document.documentElement, sheet = document.querySelector("#overlay .sheet");
+  let to = null;
+  root.classList.add("morph");
+  from.style.viewTransitionName = "cover";
+  const done = () => {
+    root.classList.remove("morph");
+    from.style.viewTransitionName = sheet.style.viewTransitionName = "";
+    if (to) to.style.viewTransitionName = "";
+  };
+  document.startViewTransition(() => {
+    from.style.viewTransitionName = "";
+    open();
+    sheet.style.viewTransitionName = "sheet";
+    to = sheet.querySelector(".cover");
+    if (to) to.style.viewTransitionName = "cover";
+  }).finished.then(done, done);
+}
 const empty = msg => `<div class="empty">${genre ? "Sin resultados" : msg}</div>`;
 function staleNotice() {
   const n = visible().filter(ch => !ch.events.some(isNow)).length;
@@ -570,7 +649,7 @@ const coverUrl = ev => ev.c[0] === "~" ? "https://www.movistarplus.es/recorte/n/
 const img = (ev, cls) => ev.c && !(cls === "thumb" && ev.c.includes("_w1920")) ? `<img class="${cls}" src="${coverUrl(ev)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "";
 document.addEventListener("error", e => {
   if (e.target.tagName !== "IMG") return;
-  const box = e.target.closest(".slide");
+  const box = e.target.closest(".slide, .zslide, .sheet-art");
   if (box) box.querySelectorAll("img").forEach(i => i.remove());
   else e.target.remove();
 }, true);
@@ -837,7 +916,8 @@ renderAll();
 
 // Emisión en directo: enlaces oficiales recopilados por TDTChannels
 const HLS_SRC = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js";
-const video = document.getElementById("video");
+const mainVideo = document.getElementById("video");
+let video = mainVideo, msgBox = document.getElementById("player-msg");
 let hls = null, playing = 0;
 const loadHls = () => window.Hls ? Promise.resolve() : new Promise((ok, fail) => {
   const tag = document.createElement("script");
@@ -850,7 +930,7 @@ function stopVideo() {
   video.removeAttribute("src");
   video.load();
 }
-function playerMsg(text) { document.getElementById("player-msg").textContent = text; }
+function playerMsg(text) { msgBox.textContent = text; }
 async function tryStream(urls, i, session) {
   if (session !== playing) return;
   stopVideo();
@@ -859,7 +939,9 @@ async function tryStream(urls, i, session) {
     playerMsg("No se puede reproducir aquí. Prueba en la web oficial.");
     return;
   }
-  const next = () => tryStream(urls, i + 1, session);
+  let moved = false;
+  const next = () => { if (moved || session !== playing) return; moved = true; tryStream(urls, i + 1, session); };
+  setTimeout(() => { if (video.readyState < 2) next(); }, 12000);
   try { await loadHls(); } catch (e) {}
   if (session !== playing) return;
   if (window.Hls && Hls.isSupported()) {
@@ -878,6 +960,9 @@ async function tryStream(urls, i, session) {
 function openLive(name) {
   const info = LIVE[name];
   if (!info) return;
+  stopZap();
+  video = mainVideo;
+  msgBox = document.getElementById("player-msg");
   const web = document.getElementById("player-web");
   web.hidden = !info.w;
   if (info.w) web.href = info.w;
@@ -960,6 +1045,113 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   setTimeout(() => box.classList.remove("enter"), 600);
 }));
 
+// Zapping: un canal por pantalla. Al pulsar Ver, el directo sigue al pasar de canal
+const zap = document.getElementById("zap"), ztrack = document.getElementById("ztrack");
+const zvideo = document.createElement("video");
+zvideo.controls = true;
+zvideo.playsInline = true;
+zvideo.setAttribute("playsinline", "");
+let zlist = [], zindex = 0, zlive = false, ztimer = 0;
+const zslides = () => ztrack.children;
+function zinfo(ch) {
+  const ev = ch.events.find(isNow);
+  if (!ev) return `<div class="zch">${tile2(ch.name)}${ch.name}</div><h2>Sin datos ahora</h2>`;
+  const next = ch.events[ch.events.indexOf(ev) + 1];
+  return `<div class="zch">${tile2(ch.name)}${ch.name}</div><h2>${star(ch, ev)}${ev.t}</h2>
+    <div class="meta">${fmt(ev.hi)} a ${fmt(ev.hf)}, quedan ${left(ev)}</div>
+    <div class="track"><i style="width:${Math.min(100, (nowSec() - ev.hi) / (ev.hf - ev.hi) * 100).toFixed(1)}%"></i></div>
+    ${next ? `<div class="next">Después, ${next.t}</div>` : ""}`;
+}
+const tile2 = name => { const [label, color] = tileInfo(name); return `<span class="tile" style="--c:${color}" aria-hidden="true">${label}</span>`; };
+function openZap() {
+  zlist = visible().filter(ch => { const ev = ch.events.find(isNow); return ev && matches(ch, ev); });
+  if (!zlist.length) return;
+  const box = document.querySelector("#ahora .hero"), first = box && box.children[slide];
+  zindex = Math.max(0, first ? zlist.indexOf(CHANNELS[first.dataset.c]) : 0);
+  ztrack.innerHTML = zlist.map((ch, i) => {
+    const ev = ch.events.find(isNow), [label, color] = tileInfo(ch.name), live = LIVE[ch.name];
+    return `<section class="zslide" style="--c:${color}" data-i="${i}">${img(ev, "bg")}<span class="mark" aria-hidden="true">${label}</span>
+      <div class="zstage">${img(ev, "cover")}</div><div class="zinfo"><div class="ztext">${zinfo(ch)}</div><div class="zmsg" role="status"></div>
+      <div class="zbtns">${!live ? "" : live.u.length ? '<button type="button" class="go" data-z="live">▶ Ver</button>' : `<a class="go" href="${live.w}" target="_blank" rel="noopener">Ver en su web</a>`}<button type="button" data-z="info">Ver ficha</button></div></div></section>`;
+  }).join("");
+  zap.classList.add("show");
+  ztrack.scrollTop = zindex * ztrack.clientHeight;
+  zmove();
+  ztrack.focus({preventScroll: true});
+}
+function stopZap() {
+  if (!zlive && !zvideo.isConnected) return;
+  zlive = false;
+  zhalt();
+}
+function zhalt() {
+  playing++;
+  if (video === zvideo) stopVideo();
+  zvideo.remove();
+  for (const el of zslides()) {
+    el.classList.remove("live");
+    el.querySelector(".zmsg").textContent = "";
+    const b = el.querySelector('[data-z="live"]');
+    if (b) b.textContent = "▶ Ver";
+  }
+}
+function closeZap() {
+  stopZap();
+  zap.classList.remove("show");
+}
+function zplay() {
+  zhalt();
+  const el = zslides()[zindex], info = LIVE[zlist[zindex].name];
+  if (!el || !info) return;
+  msgBox = el.querySelector(".zmsg");
+  if (!info.u.length) { playerMsg("Este canal solo emite en su web."); return; }
+  video = zvideo;
+  zvideo.hidden = false;
+  el.querySelector(".zstage").appendChild(zvideo);
+  el.classList.add("live");
+  el.querySelector('[data-z="live"]').textContent = "Parar";
+  playerMsg("Conectando…");
+  tryStream(info.u, 0, playing).catch(() => {});
+}
+// Si ninguna emisión funciona, vuelve la carátula
+new MutationObserver(() => {
+  if (!zvideo.hidden || !zvideo.isConnected) return;
+  const el = zvideo.closest(".zslide"), b = el.querySelector('[data-z="live"]');
+  el.classList.remove("live");
+  b.textContent = "▶ Ver";
+}).observe(zvideo, {attributeFilter: ["hidden"]});
+function zmove() {
+  const h = ztrack.clientHeight || 1, pos = ztrack.scrollTop / h;
+  for (let i = 0; i < zslides().length; i++) zslides()[i].style.setProperty("--p", Math.max(-1, Math.min(1, i - pos)).toFixed(3));
+  const i = Math.max(0, Math.min(zlist.length - 1, Math.round(pos)));
+  document.getElementById("zap-pos").textContent = zlist.length ? `${i + 1} de ${zlist.length}` : "";
+  if (i === zindex) return;
+  zindex = i;
+  clearTimeout(ztimer);
+  if (zlive) ztimer = setTimeout(() => { if (zlive) zplay(); }, 450);
+}
+ztrack.addEventListener("scroll", zmove, {passive: true});
+addEventListener("resize", () => { if (zap.classList.contains("show")) ztrack.scrollTop = zindex * ztrack.clientHeight; });
+ztrack.addEventListener("click", e => {
+  const b = e.target.closest("[data-z]");
+  if (!b) return;
+  const ch = zlist[b.closest(".zslide").dataset.i], ev = ch.events.find(isNow);
+  if (b.dataset.z === "info") { if (ev) openSheet(ev, ch.name); return; }
+  if (b.closest(".zslide").classList.contains("live")) stopZap();
+  else { zlive = true; zplay(); }
+});
+document.getElementById("zap-open").onclick = openZap;
+document.getElementById("zap-close").onclick = closeZap;
+addEventListener("keydown", e => {
+  if (!zap.classList.contains("show") || document.querySelector("#overlay.show, #player.show")) return;
+  if (e.key === "Escape") closeZap();
+  const step = {ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1}[e.key];
+  if (step) { e.preventDefault(); ztrack.scrollTo({top: (zindex + step) * ztrack.clientHeight, behavior: "smooth"}); }
+});
+setInterval(() => {
+  if (zap.classList.contains("show")) for (const el of zslides()) el.querySelector(".ztext").innerHTML = zinfo(zlist[el.dataset.i]);
+}, 30000);
+
 // Refresco cada minuto sin perder la posición de la parrilla
 function refresh() {
   if (Date.now() - touched < 3000) return;
@@ -996,6 +1188,14 @@ const watch = new MutationObserver(() => {
 });
 overlays.forEach(o => watch.observe(o, {attributeFilter: ["class"]}));
 addEventListener("popstate", () => {
+  const top = overlays.filter(o => o.classList.contains("show"));
+  if (top.length > 1 && zap.classList.contains("show")) {
+    if (document.getElementById("player").classList.contains("show")) closePlayer();
+    top.forEach(o => { if (o !== zap) o.classList.remove("show"); });
+    history.pushState("overlay", "");
+    return;
+  }
+  closeZap();
   if (document.getElementById("player").classList.contains("show")) closePlayer();
   overlays.forEach(o => o.classList.remove("show"));
 });
