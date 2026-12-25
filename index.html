@@ -141,6 +141,7 @@ header { gap:8px; }
 #video { background:#000; }
 #font-overlay .sheet { max-height:85vh; overflow-y:auto; }
 #font-close { position:sticky; bottom:0; }
+#country { flex-shrink:0; padding:6px 8px; border:1px solid var(--accent); border-radius:8px; background:var(--surface); color:var(--text); font:600 0.85rem var(--font); }
 </style>
 </head>
 <body>
@@ -161,7 +162,7 @@ header { gap:8px; }
   <button data-tab="favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Favoritos</button>
 </nav>
 
-<div class="filters" id="filters"><button id="manage">Mis canales</button></div>
+<div class="filters" id="filters"><select id="country" aria-label="País"><option value="">España</option><option value="uk">Reino Unido</option><option value="fr">Francia</option><option value="it">Italia</option><option value="pt">Portugal</option></select><button id="manage">Mis canales</button></div>
 <div class="grid-tools" id="grid-tools">
   <span id="days"></span>
   <button id="go-now">Ahora</button>
@@ -177,7 +178,7 @@ header { gap:8px; }
   <div id="favoritos" class="section"></div>
   <div id="results"></div>
 </div>
-<footer><span id="guide-info">Cargando la guía…</span> · Datos de TDTChannels</footer>
+<footer><span id="guide-info">Cargando la guía…</span> · Datos de TDTChannels y guías abiertas</footer>
 
 <div class="overlay" id="player">
   <div class="sheet">
@@ -276,7 +277,9 @@ const shown = new Set(prefs.shown || []);
 const isHidden = ch => ch.extra ? !shown.has(ch.name) : hidden.has(ch.name);
 const rank = ch => { const i = (prefs.order || []).indexOf(ch.name); return i < 0 ? 1000 + CHANNELS.indexOf(ch) : i; };
 const ordered = () => [...CHANNELS].sort((a, b) => rank(a) - rank(b));
-const visible = () => ordered().filter(ch => !isHidden(ch));
+let country = "";
+try { country = localStorage.getItem("country") || ""; } catch (e) {}
+const visible = () => country ? CHANNELS.filter(ch => ch.country === country) : ordered().filter(ch => !ch.country && !isHidden(ch));
 function savePrefs(order) {
   prefs = {order, hidden: [...hidden], shown: [...shown]};
   localStorage.setItem("channels", JSON.stringify(prefs));
@@ -286,7 +289,7 @@ function savePrefs(order) {
 function renderChannelList() {
   const q = norm(document.getElementById("ch-search").value.trim());
   const on = visible();
-  const off = CHANNELS.filter(isHidden).sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const off = CHANNELS.filter(ch => !ch.country && isHidden(ch)).sort((a, b) => a.name.localeCompare(b.name, "es"));
   const row = (ch, i) => `<div class="ch-row">
     <label><input type="checkbox" data-name="${ch.name}" ${i === null ? "" : "checked"}>${ch.name}</label>
     ${i === null || q ? "" : `<button data-move="-1" data-i="${i}" aria-label="Subir ${ch.name}" ${i === 0 ? "disabled" : ""}>▲</button>
@@ -365,7 +368,7 @@ function at(offset, h, m = 0) {
 function tonight() { return day ? at(day, 21, 30) : Math.max(at(0, 21, 30), nowSec()); }
 function availableDays() {
   let n = 1;
-  while (n < 7 && CHANNELS.some(ch => !ch.extra && ch.events.some(ev => ev.hi >= at(n, 12)))) n++;
+  while (n < 7 && (country ? visible() : CHANNELS.filter(ch => !ch.extra)).some(ch => ch.events.some(ev => ev.hi >= at(n, 12)))) n++;
   return n;
 }
 function dayName(i) {
@@ -634,7 +637,7 @@ function applyGuide(guide) {
   guide.forEach(g => {
     const ch = CHANNELS.find(c => c.name === g.name);
     if (ch) ch.events = g.events;
-    else CHANNELS.push({name: g.name, extra: 1, events: g.events});
+    else CHANNELS.push({name: g.name, extra: 1, country: g.country, events: g.events});
   });
 }
 async function loadGuide() {
@@ -652,8 +655,40 @@ async function loadGuide() {
     info.textContent = "No se ha podido cargar la guía";
   }
 }
-loadGuide();
-setInterval(loadGuide, 30 * 60000);
+// Otros países: fichero aparte, para que un fallo no afecte a la guía española
+async function loadForeign() {
+  try {
+    const response = await fetch("guia-int.json", {cache: "no-cache"});
+    if (!response.ok) return;
+    applyGuide(await response.json());
+    renderAll();
+  } catch (e) {}
+}
+
+// Selector de país. Las guías extranjeras no traen género, así que se ocultan esos filtros
+const countrySel = document.getElementById("country");
+function setCountry(value) {
+  country = value;
+  countrySel.value = value;
+  genre = "";
+  document.querySelectorAll("#filters button:not(#manage)").forEach((b, i) => {
+    b.classList.toggle("on", i === 0);
+    b.style.display = value ? "none" : "";
+  });
+  document.getElementById("manage").style.display = value ? "none" : "";
+  try { localStorage.setItem("country", value); } catch (e) {}
+}
+countrySel.onchange = () => {
+  setCountry(countrySel.value);
+  day = 0;
+  renderAll();
+  document.getElementById("main").scrollTop = 0;
+  document.getElementById("main").scrollLeft = 0;
+};
+
+loadGuide().then(loadForeign);
+setInterval(() => loadGuide().then(loadForeign), 30 * 60000);
+setCountry(country);
 
 renderAll();
 
@@ -817,8 +852,8 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
 }));
 try { document.querySelector(`nav button[data-tab="${localStorage.getItem("tab")}"]`)?.click(); } catch (e) {}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); loadGuide(); } });
-addEventListener("online", loadGuide);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); loadGuide().then(loadForeign); } });
+addEventListener("online", () => loadGuide().then(loadForeign));
 </script>
 </body>
 </html>
