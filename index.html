@@ -188,7 +188,8 @@ body[data-tab="ahora"] .filters button.on { background:#fff; color:#101c33; }
 .dots i { width:6px; height:6px; border-radius:3px; background:var(--line); transition:width .25s, background .25s; }
 .dots i.on { width:20px; background:var(--live); }
 .tile { background:linear-gradient(150deg, color-mix(in srgb,var(--c) 85%,#fff), var(--c) 60%, color-mix(in srgb,var(--c) 70%,#000)); }
-.view-btn { display:block; margin:8px 14px 8px auto; padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--text); font:600 .85rem var(--font); cursor:pointer; }
+#filters #view-btn { padding-left:9px; padding-right:9px; line-height:1; }
+body:not([data-tab="ahora"]) #view-btn { display:none; }
 .compact { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); }
 .compact .item { min-width:0; gap:8px; padding:7px 8px; border-right:1px solid var(--line); }
 .compact .tile { width:32px; height:32px; font-size:.8rem; }
@@ -303,7 +304,7 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
   <button data-tab="favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Favoritos</button>
 </nav>
 
-<div class="filters" id="filters"><button id="manage">Mis canales</button></div>
+<div class="filters" id="filters"><button id="manage">Mis canales</button><button id="view-btn" type="button">▦</button></div>
 <div class="grid-tools" id="grid-tools">
   <span id="days"></span>
   <button id="go-now">Ahora</button>
@@ -765,12 +766,20 @@ setInterval(() => {
 
 let compact = false;
 try { compact = localStorage.getItem("compact") === "1"; } catch (e) {}
-document.getElementById("ahora").addEventListener("click", e => {
-  if (!e.target.closest(".view-btn")) return;
+const viewBtn = document.getElementById("view-btn");
+function labelView() {
+  const label = compact ? "Vista normal" : "Vista compacta";
+  viewBtn.textContent = compact ? "☰" : "▦";
+  viewBtn.title = label; viewBtn.setAttribute("aria-label", label);
+}
+viewBtn.onclick = () => {
   compact = !compact;
-  try { localStorage.setItem("compact", compact ? "1" : ""); } catch (err) {}
+  try { localStorage.setItem("compact", compact ? "1" : ""); } catch (e) {}
+  labelView();
   renderAhora();
-});
+  document.getElementById("main").scrollTop = 0;
+};
+labelView();
 function renderAhora() {
   let html = "";
   byUse(visible()).forEach(ch => {
@@ -778,8 +787,7 @@ function renderAhora() {
     if (now && matches(ch, now)) html += item(ch, now, compact ? `${ch.name} · ${fmt(now.hf)}` : `${ch.name}, hasta las ${fmt(now.hf)} · quedan ${left(now)}`);
   });
   const keep = slide;
-  const view = `<button type="button" class="view-btn" aria-pressed="${compact}">${compact ? "Vista normal" : "Vista compacta"}</button>`;
-  document.getElementById("ahora").innerHTML = staleNotice() + (compact ? view : hero() + view)
+  document.getElementById("ahora").innerHTML = staleNotice() + (compact ? "" : hero())
     + (!html ? empty("Sin emisiones actuales") : compact ? `<div class="compact">${html}</div>` : html);
   slide = keep;
   showSlide(false);
@@ -934,7 +942,7 @@ document.querySelectorAll("nav button").forEach(btn => {
     btn.classList.add("active");
     document.getElementById(btn.dataset.tab).classList.add("active");
     document.getElementById("filters").classList.toggle("hide", btn.dataset.tab === "favoritos");
-    document.querySelectorAll("#filters button:not(#manage)").forEach(b => b.hidden = btn.dataset.tab === "cine");
+    document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach(b => b.hidden = btn.dataset.tab === "cine");
     const grid = btn.dataset.tab === "parrilla", night = btn.dataset.tab === "noche";
     const tools = document.getElementById("grid-tools");
     tools.classList.toggle("show", grid || night);
@@ -982,11 +990,11 @@ function setCountry(value) {
   country = value;
   worldBtn.setAttribute("aria-pressed", value === "mundo");
   genre = "";
-  document.querySelectorAll("#filters button:not(#manage)").forEach((b, i) => {
+  document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach((b, i) => {
     b.classList.toggle("on", i === 0);
     b.style.display = value ? "none" : "";
   });
-  document.getElementById("manage").style.display = value ? "none" : "";
+  document.getElementById("manage").style.display = document.getElementById("view-btn").style.display = value ? "none" : "";
   try { localStorage.setItem("country", value); } catch (e) {}
 }
 worldBtn.onclick = () => {
