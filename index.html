@@ -220,9 +220,9 @@ body:not([data-tab="ahora"]) #view-btn { display:none; }
 .sheet-art img.cover { box-shadow:0 12px 28px rgba(0,0,0,.5); }
 #overlay .sheet .time { color:rgba(255,255,255,.9); }
 /* Zapping: un canal por pantalla */
-#zap-open { position:fixed; z-index:20; right:14px; bottom:calc(92px + env(safe-area-inset-bottom)); display:none; align-items:center; gap:8px; padding:13px 20px 13px 16px; border:0; border-radius:999px; background:#d93434; color:#fff; font:700 1rem var(--font); box-shadow:0 10px 26px rgba(217,52,52,.45); cursor:pointer; }
+#zap-open { position:fixed; z-index:20; right:10px; bottom:calc(92px + env(safe-area-inset-bottom)); display:none; place-items:center; width:40px; height:40px; padding:0; border:0; border-radius:999px; background:rgba(16,28,51,.55); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
 #zap-open svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-body[data-tab="ahora"] #zap-open { display:flex; }
+body[data-tab="ahora"] #zap-open { display:grid; }
 body[data-tab="ahora"] #main { scroll-padding-bottom:70px; }
 #ahora { padding-bottom:70px; }
 #zap { z-index:90; background:#070d1c; display:none; }
@@ -358,7 +358,7 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
   </div>
 </div>
 
-<button id="zap-open" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>Zapping</button>
+<button id="zap-open" type="button" aria-label="Zapping" title="Zapping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button>
 <div class="overlay" id="zap" role="dialog" aria-label="Zapping">
   <div class="zhint" id="zap-pos"></div>
   <button id="zap-close" type="button" aria-label="Cerrar zapping">✕</button>
