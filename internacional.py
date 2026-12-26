@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from actualizar import clean, cover
 
 RIVER = "https://raw.githubusercontent.com/riverpso/epg/main/"
+PUBLISHED = "https://franlpz1969.github.io/guia-tv/guia-int.json"
 DIARIA = "https://github.com/worldwide-tv-logos/epg/releases/download/{}/{}.xml.gz"
 
 # país -> {identificador en la fuente: nombre visible}
@@ -30,10 +31,34 @@ DIARIAS = {
 }
 
 
-def download(url):
+def download(url, tries=3):
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return response.read()
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return response.read()
+        except Exception as error:
+            print("intento", attempt, "fallido:", url, error)
+            if attempt == tries or getattr(error, "code", 0) == 404:
+                raise
+            time.sleep(15 * attempt)
+
+
+def keep_previous(guide, now):
+    """Si a un país o canal le faltan datos, conserva los de la última publicación."""
+    try:
+        previous = json.loads(download(PUBLISHED))
+    except Exception:
+        return guide
+    fresh = {c["name"]: c for c in guide if any(e["hf"] > now for e in c["events"])}
+    result = dict(fresh)
+    for channel in previous:
+        events = [e for e in channel["events"] if e["hf"] > now - 6 * 3600]
+        if channel["name"] not in fresh and any(e["hf"] > now for e in events):
+            result[channel["name"]] = {**channel, "events": events}
+            print("se conserva lo anterior:", channel["country"], channel["name"])
+    names = [n for _, c in SEMANALES.values() for n in c.values()] + [n for c in DIARIAS.values() for n in c]
+    return sorted(result.values(), key=lambda c: names.index(c["name"]) if c["name"] in names else 999)
 
 
 def stamp(value):
@@ -104,7 +129,8 @@ def build(now):
 
 
 if __name__ == "__main__":
-    guide = build(time.time())
+    now = time.time()
+    guide = keep_previous(build(now), now)
     with open("guia-int.json", "w", encoding="utf-8") as f:
         json.dump(guide, f, ensure_ascii=False, separators=(",", ":"))
     print(len(guide), "canales internacionales")

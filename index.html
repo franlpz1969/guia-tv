@@ -261,9 +261,6 @@ body[data-tab="ahora"] #main { scroll-padding-bottom:70px; }
 #sources dd { color:var(--muted); line-height:1.45; }
 #sources a { color:var(--text); }
 /* Mundo en directo */
-#world { border-color:var(--live); color:var(--live); }
-body[data-tab="ahora"] #world { background-color:#d93434; color:#fff; }
-#world.on { background:#d93434 !important; color:#fff !important; border-color:transparent !important; }
 .regions { display:flex; gap:6px; overflow-x:auto; padding:12px 14px 4px; scrollbar-width:none; }
 .regions::-webkit-scrollbar { display:none; }
 .regions button { flex-shrink:0; border:0; border-radius:999px; padding:9px 15px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); color:var(--text); font:600 .88rem var(--font); cursor:pointer; }
@@ -298,7 +295,7 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
   <button data-tab="favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Favoritos</button>
 </nav>
 
-<div class="filters" id="filters"><select id="country" aria-label="País"><option value="">España</option><option value="uk">Reino Unido</option><option value="fr">Francia</option><option value="it">Italia</option><option value="pt">Portugal</option><option value="mundo">Mundo en directo</option></select><button id="world" type="button">Mundo en directo</button><button id="manage">Mis canales</button></div>
+<div class="filters" id="filters"><select id="country" aria-label="País"><option value="">España</option><option value="uk">Reino Unido</option><option value="fr">Francia</option><option value="it">Italia</option><option value="pt">Portugal</option><option value="mundo">Mundo en directo</option></select><button id="manage">Mis canales</button></div>
 <div class="grid-tools" id="grid-tools">
   <span id="days"></span>
   <button id="go-now">Ahora</button>
@@ -488,7 +485,7 @@ Object.entries(GENRES).forEach(([key, label]) => {
   if (!key) b.className = "on";
   b.onclick = () => {
     genre = key;
-    document.querySelectorAll("#filters button:not(#world)").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("on", x === b));
     renderAll();
     document.getElementById("main").scrollTop = 0;
   };
@@ -901,7 +898,7 @@ document.querySelectorAll("nav button").forEach(btn => {
     btn.classList.add("active");
     document.getElementById(btn.dataset.tab).classList.add("active");
     document.getElementById("filters").classList.toggle("hide", btn.dataset.tab === "favoritos");
-    document.querySelectorAll("#filters button:not(#manage):not(#world)").forEach(b => b.hidden = btn.dataset.tab === "cine");
+    document.querySelectorAll("#filters button:not(#manage)").forEach(b => b.hidden = btn.dataset.tab === "cine");
     const grid = btn.dataset.tab === "parrilla", night = btn.dataset.tab === "noche";
     const tools = document.getElementById("grid-tools");
     tools.classList.toggle("show", grid || night);
@@ -958,15 +955,13 @@ function setCountry(value) {
   country = value;
   countrySel.value = value;
   genre = "";
-  document.querySelectorAll("#filters button:not(#manage):not(#world)").forEach((b, i) => {
+  document.querySelectorAll("#filters button:not(#manage)").forEach((b, i) => {
     b.classList.toggle("on", i === 0);
     b.style.display = value ? "none" : "";
   });
   document.getElementById("manage").style.display = value ? "none" : "";
-  document.getElementById("world").classList.toggle("on", value === "mundo");
   try { localStorage.setItem("country", value); } catch (e) {}
 }
-document.getElementById("world").onclick = () => { countrySel.value = country === "mundo" ? "" : "mundo"; countrySel.onchange(); };
 countrySel.onchange = () => {
   setCountry(countrySel.value);
   day = 0;
