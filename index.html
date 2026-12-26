@@ -305,6 +305,8 @@ header { position:relative; }
 #full::after { content:"Pantalla completa"; }
 #theme::after { content:"Claro u oscuro"; }
 #opt-menu button::after { font-size:.9rem; }
+.slide.soon .ch::before { display:none; }
+.slide.soon button[data-live] { display:none; }
 </style>
 </head>
 <body data-tab="ahora">
@@ -833,20 +835,22 @@ function featured() {
   const score = ({ch, ev}) => (favorites.some(f => f.t === ev.t && f.ch === ch.name) ? 8 : 0)
     + (ev.g === "FILM" || ev.g === "SPORTS" ? 3 : ev.g === "SERIES" ? 1 : 0) + (ev.c ? 1 : 0)
     + Math.min(uses[ch.name] || 0, 4) - (ev.hf - nowSec() < 600 ? 4 : 0);
-  return visible().map(ch => ({ch, ev: ch.events.find(isNow)})).filter(x => x.ev && matches(x.ch, x.ev))
+  const current = visible().map(ch => ({ch, ev: ch.events.find(isNow)})).filter(x => x.ev && matches(x.ch, x.ev))
     .sort((a, b) => score(b) - score(a)).slice(0, 6);
+  // Con un filtro sin nada en emisión, el escaparate enseña lo próximo
+  return current.length || !genre ? current : upcoming(ev => ev.g === genre && ev.hi > nowSec()).slice(0, 6);
 }
 function hero() {
   const list = featured();
   if (!list.length) return "";
   return `<div class="hero">${list.map(({ch, ev}) => {
     const [label, color] = tileInfo(ch.name), next = ch.events[ch.events.indexOf(ev) + 1];
-    return `<article class="slide" style="--c:${color}" ${ref(ch, ev)}>
+    return `<article class="slide${isNow(ev) ? "" : " soon"}" style="--c:${color}" ${ref(ch, ev)}>
       ${img(ev, "bg")}<span class="mark" aria-hidden="true">${label}</span>${img(ev, "cover")}<span class="ch">${ch.name}</span>
       <h3>${star(ch, ev)}${ev.t}</h3>
-      <div class="meta">${fmt(ev.hi)} a ${fmt(ev.hf)}<br>Quedan ${left(ev)}</div>
+      <div class="meta">${fmt(ev.hi)} a ${fmt(ev.hf)}<br>${isNow(ev) ? "Quedan " + left(ev) : "Empieza " + when(ev.hi)}</div>
       ${next ? `<div class="next">Después, ${next.t}</div>` : ""}
-      <div class="row"><div class="track"><i style="width:${Math.min(100, (nowSec() - ev.hi) / (ev.hf - ev.hi) * 100).toFixed(1)}%"></i></div>
+      <div class="row"><div class="track"><i style="width:${Math.max(0, Math.min(100, (nowSec() - ev.hi) / (ev.hf - ev.hi) * 100)).toFixed(1)}%"></i></div>
       ${LIVE[ch.name] ? `<button type="button" data-live="${ch.name}">▶ Ver</button>` : ""}</div>
     </article>`; }).join("")}</div><div class="dots" aria-hidden="true">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`;
 }
