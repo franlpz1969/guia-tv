@@ -1,9 +1,13 @@
 """Descarga la guía de TDTChannels y genera guia.json para la página."""
+import gzip
 import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime
 
 URL = "https://www.tdtchannels.com/epg/TV.json"
 # Canales que se muestran de entrada: nombre visible -> identificador en TDTChannels
@@ -65,6 +69,72 @@ def build(source, now):
     return guide
 
 
+# Segunda fuente, solo para alargar la guía hasta unos 7 días
+EXTRA_URL = "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv_color.xml.gz"
+# Nombre en la página (normalizado) -> canal en EPG_dobleM
+AMPLIAR = {
+    "la1": "La 1 HD", "la2": "La 2", "antena3": "Antena 3 HD", "cuatro": "Cuatro HD",
+    "telecinco": "Telecinco HD", "lasexta": "La Sexta HD", "fdf": "Factoría de Ficción",
+    "energy": "Energy", "divinity": "Divinity", "bemad": "Be Mad", "neox": "Neox", "nova": "Nova",
+    "mega": "Mega", "dmax": "DMAX", "13": "TRECE", "trece": "TRECE", "atreseries": "Atreseries",
+    "tdp": "Teledeporte", "teledeporte": "Teledeporte", "24horas": "24 Horas", "boing": "Boing",
+    "clan": "Clan", "canalsur": "Canal Sur Andalucía", "aragontv": "Aragón TV", "tv3": "TV3CAT Catalunya",
+    "telemadrid": "Telemadrid",
+}
+GENEROS = (("cine", "FILM"), ("series", "SERIES"), ("deporte", "SPORTS"), ("sports", "SPORTS"),
+           ("football", "SPORTS"), ("infantil", "KIDS"), ("documental", "DOCUMENTARY"),
+           ("informa", "NEWS"), ("música", "MUSIC"), ("entretenimiento", "ENTERTAINMENT"),
+           ("programa", "ENTERTAINMENT"))
+
+
+def key(name):
+    plain = unicodedata.normalize("NFD", name.lower())
+    return re.sub(r"[^a-z0-9]", "", plain)
+
+
+def plain_text(text):
+    """Quita las marcas de color y la línea de país que trae la segunda fuente."""
+    text = re.sub(r"\[/?COLOR[^\]]*\]", "", text or "")
+    text = re.sub(r"·\s*País:.*", "", text)
+    return clean(" ".join(text.split()).lstrip("· "))
+
+
+def extend(guide, root, now):
+    """Añade a cada canal los programas posteriores al último de la fuente principal."""
+    wanted = {}
+    for channel in guide:
+        source_id = AMPLIAR.get(key(channel["name"]))
+        if source_id:
+            wanted.setdefault(source_id, []).append(channel)
+    found = {}
+    for p in root.iter("programme"):
+        if p.get("channel") in wanted:
+            found.setdefault(p.get("channel"), []).append(p)
+    added = 0
+    for source_id, programmes in found.items():
+        for channel in wanted[source_id]:
+            end = max(e["hf"] for e in channel["events"])
+            for p in sorted(programmes, key=lambda p: p.get("start")):
+                start, stop = (int(datetime.strptime(p.get(a), "%Y%m%d%H%M%S %z").timestamp())
+                               for a in ("start", "stop"))
+                if start < end - 600 or stop <= max(end, now) or start > now + 8 * 86400:
+                    continue
+                desc = plain_text(p.findtext("desc"))
+                if len(desc) > 160:
+                    desc = desc[:160].rstrip() + "…"
+                category = (p.findtext("category") or "").lower()
+                event = {"hi": max(start, end), "hf": stop, "t": plain_text(p.findtext("title")), "d": desc,
+                         "g": next((g for word, g in GENEROS if category.startswith(word)), None)}
+                icon = p.find("icon")
+                image = cover(icon.get("src")) if icon is not None else None
+                if image:
+                    event["c"] = image
+                channel["events"].append(event)
+                end = stop
+                added += 1
+    return added
+
+
 def main():
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8") as f:
@@ -77,6 +147,13 @@ def main():
     missing = set(PRINCIPALES) - {c["name"] for c in guide}
     if len(missing) > len(PRINCIPALES) / 2:
         sys.exit("La guía descargada está incompleta; no se publica.")
+    try:  # si la segunda fuente falla, se publica la guía principal sola
+        request = urllib.request.Request(EXTRA_URL, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=90) as response:
+            root = ET.fromstring(gzip.decompress(response.read()))
+        print(extend(guide, root, time.time()), "programas añadidos para los días siguientes")
+    except Exception as error:
+        print("No se ha podido ampliar la guía:", error)
     with open("guia.json", "w", encoding="utf-8") as f:
         json.dump(guide, f, ensure_ascii=False, separators=(",", ":"))
     print(len(guide), "canales")
