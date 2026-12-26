@@ -319,6 +319,7 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
     <h2 id="player-title"></h2>
     <video id="video" controls autoplay playsinline></video>
     <div id="player-msg"></div>
+    <button class="fav-btn secondary" id="player-cast" type="button" hidden>Enviar a la tele</button>
     <button class="fav-btn secondary" id="player-full" type="button">Pantalla completa</button>
     <a class="fav-btn secondary" id="player-web" target="_blank" rel="noopener">Abrir en la web oficial</a>
     <button class="fav-btn" id="player-close">Cerrar</button>
@@ -671,8 +672,7 @@ function icsFor(ev, channel) {
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(ev.t)}`, "TRIGGER:-PT10M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
 }
-document.getElementById("sheet-cal").onclick = () => {
-  const {ev, channel} = currentEvent;
+function addToCalendar(ev, channel) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([icsFor(ev, channel)], {type: "text/calendar"}));
   a.download = "recordatorio.ics";
@@ -680,7 +680,8 @@ document.getElementById("sheet-cal").onclick = () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-};
+}
+document.getElementById("sheet-cal").onclick = () => addToCalendar(currentEvent.ev, currentEvent.channel);
 
 const left = ev => {
   const m = Math.max(1, Math.round((ev.hf - nowSec()) / 60));
@@ -839,6 +840,7 @@ function renderFavoritos() {
       : "vuelve " + when(next.hi);
     html += `<div class="item">${tile(f.ch)}<div class="info" data-fav="${i}">
       <div class="title">${f.t}</div><div class="meta">${f.ch}, ${status}</div>${next && isNow(next) ? bar(next) : ""}</div>
+      ${next && next.hi > nowSec() ? `<button class="remove-btn" data-cal="${i}" aria-label="Avisarme de ${safe(f.t)}">🔔 Avisar</button>` : ""}
       <button class="remove-btn" data-remove="${i}">Quitar</button></div>`;
   });
   el.innerHTML = html;
@@ -850,6 +852,13 @@ document.getElementById("favoritos").addEventListener("click", e => {
     favorites.splice(Number(rm.dataset.remove), 1);
     saveFavs();
     renderAll();
+    return;
+  }
+  const cal = e.target.closest("[data-cal]");
+  if (cal) {
+    const f = favorites[cal.dataset.cal];
+    const ev = CHANNELS.find(c => c.name === f.ch)?.events.find(x => x.t === f.t && x.hi > nowSec());
+    if (ev) addToCalendar(ev, f.ch);
     return;
   }
   const row = e.target.closest("[data-fav]");
@@ -1012,7 +1021,7 @@ async function tryStream(urls, i, session) {
   stopVideo();
   if (i >= urls.length) {
     video.hidden = true;
-    if (video === mainVideo) document.getElementById("player-full").hidden = true;
+    if (video === mainVideo) document.getElementById("player-full").hidden = castBtn.hidden = true;
     playerMsg("No se puede reproducir aquí. Prueba en la web oficial.");
     return;
   }
@@ -1049,6 +1058,7 @@ function openLive(name) {
   stopVideo();
   video.hidden = !info.u.length;
   document.getElementById("player-full").hidden = !info.u.length;
+  castBtn.hidden = !canCast || !info.u.length;
   playerMsg(info.u.length ? "Conectando…" : info.e ? "" : "Esta cadena solo emite en su web oficial.");
   if (info.e && !info.u.length) embed(info.e, video);
   document.getElementById("overlay").classList.remove("show");
@@ -1056,6 +1066,29 @@ function openLive(name) {
   playing++;
   if (info.u.length) tryStream(info.u, 0, playing);
 }
+// Chromecast (Remote Playback) o AirPlay. La tele necesita la dirección del directo, no el vídeo de hls.js
+const castBtn = document.getElementById("player-cast");
+const canCast = !!(mainVideo.webkitShowPlaybackTargetPicker || mainVideo.remote);
+castBtn.onclick = async () => {
+  const fail = () => playerMsg("No se puede enviar desde aquí. Prueba con «Transmitir» en el menú del navegador.");
+  try {
+    if (hls) {
+      if (!mainVideo.canPlayType("application/vnd.apple.mpegurl")) return fail();
+      const url = hls.url;
+      hls.destroy(); hls = null;
+      mainVideo.src = url;
+      mainVideo.play().catch(() => {});
+      if (!mainVideo.webkitShowPlaybackTargetPicker)
+        await new Promise((ok, no) => { mainVideo.onloadedmetadata = ok; mainVideo.onerror = no; setTimeout(no, 4000); });
+      playerMsg("");
+    }
+    if (mainVideo.webkitShowPlaybackTargetPicker) mainVideo.webkitShowPlaybackTargetPicker();
+    else await mainVideo.remote.prompt();
+  } catch (e) {
+    if (e?.name !== "NotAllowedError" && e?.name !== "AbortError") fail();
+  }
+};
+
 function closePlayer() {
   playing++;
   dropFrame();
