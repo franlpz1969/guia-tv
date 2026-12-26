@@ -297,6 +297,14 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
 .q-tools select { flex:1; min-width:0; padding:7px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; }
 .drag { touch-action:none; cursor:grab; padding:4px 6px; font-size:1.3rem; color:var(--muted); user-select:none; }
 .ch-row.dragging { background:var(--tint); }
+header { position:relative; }
+#opt-menu { position:absolute; right:8px; top:100%; z-index:60; min-width:200px; padding:6px; border-radius:12px; background:#101c33; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+#opt-menu[hidden], #opt-menu button[hidden] { display:none; }
+#opt-menu button { display:flex; align-items:center; gap:12px; width:100%; padding:0 10px; height:42px; background:none; text-align:left; }
+#font-btn::after { content:"Tipo de letra"; }
+#full::after { content:"Pantalla completa"; }
+#theme::after { content:"Claro u oscuro"; }
+#opt-menu button::after { font-size:.9rem; }
 </style>
 </head>
 <body data-tab="ahora">
@@ -304,9 +312,12 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
   <div class="logo">Mi Guía TV</div>
   <input type="search" id="search" placeholder="Buscar" aria-label="Buscar programas o canales">
   <button id="world-btn" class="head-btn" type="button" aria-label="Directos del mundo" title="Directos del mundo" aria-pressed="false">🌐</button>
-  <button id="font-btn" class="head-btn" type="button" aria-label="Tipo de letra">Aa</button>
-  <button id="full" class="head-btn" type="button" aria-label="Pantalla completa">⛶</button>
-  <button id="theme" type="button"></button>
+  <button id="opt-btn" class="head-btn" type="button" aria-label="Opciones" title="Opciones" aria-expanded="false" aria-controls="opt-menu">⚙</button>
+  <div id="opt-menu" hidden>
+    <button id="font-btn" class="head-btn" type="button" aria-label="Tipo de letra">Aa</button>
+    <button id="full" class="head-btn" type="button" aria-label="Pantalla completa">⛶</button>
+    <button id="theme" type="button"></button>
+  </div>
 </header>
 
 <nav>
@@ -891,6 +902,13 @@ viewBtn.onclick = () => {
   document.getElementById("main").scrollTop = 0;
 };
 labelView();
+// Si no hay nada de ese tipo en este momento, se enseña lo próximo
+function nextOfGenre() {
+  const list = upcoming(ev => ev.g === genre && ev.hi > nowSec()).slice(0, 30);
+  if (!list.length) return empty("No hay nada de este tipo anunciado en tus canales");
+  return `<div class="notice">Ahora no hay ${GENRES[genre].toLowerCase()} en tus canales. Lo próximo:</div>` +
+    list.map(({ch, ev}) => item(ch, ev, ch.name + ", " + when(ev.hi))).join("");
+}
 function favAlert() {
   const soon = [];
   favorites.forEach(f => {
@@ -908,7 +926,7 @@ function renderAhora() {
   });
   const keep = slide;
   document.getElementById("ahora").innerHTML = staleNotice() + favAlert() + (compact ? "" : hero())
-    + (!html ? empty("Sin emisiones actuales") : compact ? `<div class="compact">${html}</div>` : html);
+    + (!html ? (genre ? nextOfGenre() : empty("Sin emisiones actuales")) : compact ? `<div class="compact">${html}</div>` : html);
   slide = keep;
   showSlide(false);
   const box = document.querySelector("#ahora .hero");
@@ -924,7 +942,7 @@ function renderSiguiente() {
     const next = ch.events.slice(i, i + 3);
     if (next.some(ev => matches(ch, ev))) html += group(ch, next);
   });
-  document.getElementById("siguiente").innerHTML = staleNotice() + (html || empty("Sin emisiones actuales"));
+  document.getElementById("siguiente").innerHTML = staleNotice() + (html || (genre ? nextOfGenre() : empty("Sin emisiones actuales")));
 }
 
 const GCOLOR = {FILM:"#7a4dd8",SERIES:"#2f6fe0",NEWS:"#d9822b",SPORTS:"#1e9e63",KIDS:"#e0559a",ENTERTAINMENT:"#c29a12",DOCUMENTARY:"#0f8f8c",MUSIC:"#b0468f",CULTURE:"#6b7a99"};
@@ -1498,6 +1516,12 @@ mainBox.addEventListener("touchend", e => {
 }, {passive: true});
 addEventListener("online", () => renderAll());
 addEventListener("offline", () => renderAll());
+
+// Menú de opciones: letra, pantalla completa y modo claro u oscuro
+const optBtn = document.getElementById("opt-btn"), optMenu = document.getElementById("opt-menu");
+const showOptions = open => { optMenu.hidden = !open; optBtn.setAttribute("aria-expanded", open); };
+document.addEventListener("click", e => showOptions(optBtn.contains(e.target) && optMenu.hidden));
+addEventListener("keydown", e => { if (e.key === "Escape") showOptions(false); });
 </script>
 </body>
 </html>
