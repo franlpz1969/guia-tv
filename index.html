@@ -274,6 +274,7 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
 .zstage iframe.embed { width:calc(100% + 44px); flex-shrink:0; margin:0 -22px; border-radius:0; max-height:100%; }
 .zslide .logo { width:min(46vw,190px); aspect-ratio:1; object-fit:contain; border-radius:28px; background:#fff; box-shadow:0 30px 70px rgba(0,0,0,.5); }
 .zslide.live .zstage .logo { display:none; }
+.notice.old { background:#ffe8a3; color:#3d2c00; font-weight:600; }
 </style>
 </head>
 <body data-tab="ahora">
@@ -395,6 +396,7 @@ function isNow(ev) {
 function saveFavs() { localStorage.setItem("favs", JSON.stringify(favorites)); }
 
 function openSheet(ev, channel) {
+  countUse(channel);
   currentEvent = {ev, channel};
   document.querySelector("#overlay .sheet").style.setProperty("--sheet", tileInfo(channel)[1]);
   document.getElementById("sheet-live").hidden = !LIVE[channel];
@@ -434,6 +436,15 @@ const ordered = () => [...CHANNELS].sort((a, b) => rank(a) - rank(b));
 let country = "";
 try { if (localStorage.getItem("country") === "mundo") country = "mundo"; } catch (e) {}
 const visible = () => country ? CHANNELS.filter(ch => ch.country === country) : ordered().filter(ch => !ch.country && !isHidden(ch));
+// Ahora muestra primero los canales que más abres; a igualdad, el orden de "Mis canales"
+let uses = {};
+try { uses = JSON.parse(localStorage.getItem("uses")) || {}; } catch (e) {}
+const byUse = list => country ? list : [...list].sort((a, b) => (uses[b.name] || 0) - (uses[a.name] || 0));
+function countUse(name) {
+  if (country) return;
+  uses[name] = (uses[name] || 0) + 1;
+  try { localStorage.setItem("uses", JSON.stringify(uses)); } catch (e) {}
+}
 function savePrefs(order) {
   prefs = {order, hidden: [...hidden], shown: [...shown]};
   localStorage.setItem("channels", JSON.stringify(prefs));
@@ -518,7 +529,10 @@ function morph(from, open) {
   }).finished.then(done, done);
 }
 const empty = msg => `<div class="empty">${genre ? "Sin resultados" : msg}</div>`;
+let guideMade = 0; // cuándo se publicó la guía, en ms
 function staleNotice() {
+  if (guideMade && Date.now() - guideMade > 12 * 3600000)
+    return `<div class="notice old" role="alert">⚠ La guía no se actualiza desde el ${new Date(guideMade).toLocaleString("es-ES", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}. Puede haber cambios en la programación.</div>`;
   const n = visible().filter(ch => !ch.events.some(isNow)).length;
   return n && !genre ? `<div class="notice">${n} de ${visible().length} canales no tienen datos para esta hora.</div>` : "";
 }
@@ -687,7 +701,7 @@ document.addEventListener("error", e => {
 function featured() {
   const score = ({ch, ev}) => (favorites.some(f => f.t === ev.t && f.ch === ch.name) ? 8 : 0)
     + (ev.g === "FILM" || ev.g === "SPORTS" ? 3 : ev.g === "SERIES" ? 1 : 0) + (ev.c ? 1 : 0)
-    - (ev.hf - nowSec() < 600 ? 4 : 0);
+    + Math.min(uses[ch.name] || 0, 4) - (ev.hf - nowSec() < 600 ? 4 : 0);
   return visible().map(ch => ({ch, ev: ch.events.find(isNow)})).filter(x => x.ev && matches(x.ch, x.ev))
     .sort((a, b) => score(b) - score(a)).slice(0, 6);
 }
@@ -743,7 +757,7 @@ setInterval(() => {
 
 function renderAhora() {
   let html = "";
-  visible().forEach(ch => {
+  byUse(visible()).forEach(ch => {
     const now = ch.events.find(isNow);
     if (now && matches(ch, now)) html += item(ch, now, `${ch.name}, hasta las ${fmt(now.hf)} · quedan ${left(now)}`);
   });
@@ -928,6 +942,7 @@ async function loadGuide() {
     applyGuide(await response.json());
     const last = Math.max(...CHANNELS.filter(c => !c.extra).flatMap(c => c.events.map(e => e.hi)));
     const made = new Date(response.headers.get("last-modified"));
+    guideMade = made.getTime() || 0;
     info.textContent = "Guía hasta el " + new Date(last * 1000).toLocaleDateString("es-ES", {day: "numeric", month: "short"})
       + (made.getTime() ? ", actualizada " + when(made.getTime() / 1000) : "");
     renderAll();
@@ -1020,6 +1035,7 @@ async function tryStream(urls, i, session) {
   }
 }
 function openLive(name) {
+  if (!document.getElementById("overlay").classList.contains("show")) countUse(name);
   const info = LIVE[name];
   if (!info) return;
   stopZap();
