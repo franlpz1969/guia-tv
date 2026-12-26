@@ -301,15 +301,13 @@ header { position:relative; }
 #opt-menu { position:absolute; right:8px; top:100%; z-index:60; min-width:200px; padding:6px; border-radius:12px; background:#101c33; box-shadow:0 12px 30px rgba(0,0,0,.35); }
 #opt-menu[hidden], #opt-menu button[hidden] { display:none; }
 #opt-menu button { display:flex; align-items:center; gap:12px; width:100%; padding:0 10px; height:42px; background:none; text-align:left; }
+#manage::after { content:"Mis canales"; }
 #font-btn::after { content:"Tipo de letra"; }
 #full::after { content:"Pantalla completa"; }
 #theme::after { content:"Claro u oscuro"; }
 #opt-menu button::after { font-size:.9rem; }
 .slide.soon .ch::before { display:none; }
 .slide.soon button[data-live] { display:none; }
-#genre { flex-shrink:0; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:var(--surface); color:var(--text); font:600 .82rem var(--font); cursor:pointer; }
-#genre[hidden] { display:none; }
-body[data-tab="ahora"] #genre { background:#fff; color:#101c33; border-color:transparent; }
 </style>
 </head>
 <body data-tab="ahora">
@@ -319,6 +317,7 @@ body[data-tab="ahora"] #genre { background:#fff; color:#101c33; border-color:tra
   <button id="world-btn" class="head-btn" type="button" aria-label="Directos del mundo" title="Directos del mundo" aria-pressed="false">🌐</button>
   <button id="opt-btn" class="head-btn" type="button" aria-label="Opciones" title="Opciones" aria-expanded="false" aria-controls="opt-menu">⚙</button>
   <div id="opt-menu" hidden>
+    <button id="manage" class="head-btn" type="button" aria-label="Mis canales">☰</button>
     <button id="font-btn" class="head-btn" type="button" aria-label="Tipo de letra">Aa</button>
     <button id="full" class="head-btn" type="button" aria-label="Pantalla completa">⛶</button>
     <button id="theme" type="button"></button>
@@ -334,7 +333,7 @@ body[data-tab="ahora"] #genre { background:#fff; color:#101c33; border-color:tra
   <button data-tab="favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Favoritos</button>
 </nav>
 
-<div class="filters" id="filters"><button id="manage">Mis canales</button><button id="view-btn" type="button">▦</button></div>
+<div class="filters" id="filters"><button id="view-btn" type="button">▦</button></div>
 <div class="grid-tools" id="grid-tools">
   <span id="days"></span>
   <button id="go-now">Ahora</button>
@@ -582,16 +581,18 @@ document.getElementById("ch-list").addEventListener("pointerdown", e => {
   };
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
-const genreSel = document.createElement("select");
-genreSel.id = "genre";
-genreSel.setAttribute("aria-label", "Tipo de programa");
-Object.entries(GENRES).forEach(([key, label]) => genreSel.add(new Option(key ? label : "Todo", key)));
-genreSel.onchange = () => {
-  genre = genreSel.value;
-  renderAll();
-  document.getElementById("main").scrollTop = 0;
-};
-document.getElementById("filters").appendChild(genreSel);
+Object.entries(GENRES).forEach(([key, label]) => {
+  const b = document.createElement("button");
+  b.textContent = label;
+  if (!key) b.className = "on";
+  b.onclick = () => {
+    genre = key;
+    document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("on", x === b));
+    renderAll();
+    document.getElementById("main").scrollTop = 0;
+  };
+  document.getElementById("filters").appendChild(b);
+});
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function ref(ch, ev) { return `data-c="${CHANNELS.indexOf(ch)}" data-e="${ch.events.indexOf(ev)}"`; }
 function matches(ch, ev) { return !genre || ev.g === genre; }
@@ -1085,7 +1086,7 @@ document.querySelectorAll("nav button").forEach(btn => {
     btn.classList.add("active");
     document.getElementById(btn.dataset.tab).classList.add("active");
     document.getElementById("filters").classList.toggle("hide", btn.dataset.tab === "favoritos");
-    genreSel.hidden = btn.dataset.tab === "cine";
+    document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach(b => b.hidden = btn.dataset.tab === "cine");
     const grid = btn.dataset.tab === "parrilla", night = btn.dataset.tab === "noche";
     const tools = document.getElementById("grid-tools");
     tools.classList.toggle("show", grid || night);
@@ -1134,8 +1135,10 @@ function setCountry(value) {
   country = value;
   worldBtn.setAttribute("aria-pressed", value === "mundo");
   genre = "";
-  genreSel.value = "";
-  genreSel.style.display = value ? "none" : "";
+  document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach((b, i) => {
+    b.classList.toggle("on", i === 0);
+    b.style.display = value ? "none" : "";
+  });
   document.getElementById("manage").style.display = document.getElementById("view-btn").style.display = value ? "none" : "";
   try { localStorage.setItem("country", value); } catch (e) {}
 }
