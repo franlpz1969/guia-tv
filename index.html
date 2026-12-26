@@ -308,6 +308,8 @@ header { position:relative; }
 #opt-menu button::after { font-size:.9rem; }
 .slide.soon .ch::before { display:none; }
 .slide.soon button[data-live] { display:none; }
+[data-c] { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+#filters.more { -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent); mask-image:linear-gradient(90deg,#000 86%,transparent); }
 </style>
 </head>
 <body data-tab="ahora">
@@ -321,6 +323,7 @@ header { position:relative; }
     <button id="font-btn" class="head-btn" type="button" aria-label="Tipo de letra">Aa</button>
     <button id="full" class="head-btn" type="button" aria-label="Pantalla completa">⛶</button>
     <button id="theme" type="button"></button>
+    <button id="size-btn" class="head-btn" type="button">A+</button>
   </div>
 </header>
 
@@ -408,6 +411,15 @@ header { position:relative; }
       <dt>Emisiones en directo</dt><dd>Enlaces públicos recopilados por TDTChannels y webs oficiales de cada cadena.</dd>
     </dl>
     <button class="fav-btn" id="sources-close" type="button">Cerrar</button>
+  </div>
+</div>
+
+<div class="overlay" id="quick">
+  <div class="sheet">
+    <h2 id="q-title"></h2>
+    <button class="fav-btn" id="q-fav" type="button"></button>
+    <button class="fav-btn secondary" id="q-cal" type="button">Avisarme (añadir al calendario)</button>
+    <button class="fav-btn secondary" id="q-info" type="button">Ver la ficha</button>
   </div>
 </div>
 
@@ -1528,6 +1540,89 @@ const optBtn = document.getElementById("opt-btn"), optMenu = document.getElement
 const showOptions = open => { optMenu.hidden = !open; optBtn.setAttribute("aria-expanded", open); };
 document.addEventListener("click", e => showOptions(optBtn.contains(e.target) && optMenu.hidden));
 addEventListener("keydown", e => { if (e.key === "Escape") showOptions(false); });
+
+// Tamaño de letra
+const SIZES = [["Normal", "100%"], ["Grande", "112.5%"], ["Muy grande", "125%"]];
+const sizeBtn = document.getElementById("size-btn"), sizeStyle = document.head.appendChild(document.createElement("style"));
+let size = 0;
+try { size = (+localStorage.getItem("size") || 0) % SIZES.length; } catch (e) {}
+function setSize() {
+  document.documentElement.style.fontSize = SIZES[size][1];
+  sizeStyle.textContent = `#size-btn::after { content:"Tamaño: ${SIZES[size][0]}"; }`;
+  sizeBtn.setAttribute("aria-label", "Tamaño de letra: " + SIZES[size][0]);
+  moreFilters();
+}
+sizeBtn.onclick = e => {
+  e.stopPropagation();
+  size = (size + 1) % SIZES.length;
+  try { localStorage.setItem("size", size); } catch (err) {}
+  setSize();
+};
+
+// Difuminado cuando quedan filtros por ver y centrado del elegido
+const filterBar = document.getElementById("filters");
+function moreFilters() { filterBar.classList.toggle("more", filterBar.scrollLeft + filterBar.clientWidth < filterBar.scrollWidth - 4); }
+filterBar.addEventListener("scroll", moreFilters, {passive: true});
+addEventListener("resize", moreFilters);
+filterBar.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b || b.id === "view-btn") return;
+  const r = b.getBoundingClientRect(), f = filterBar.getBoundingClientRect();
+  filterBar.scrollBy({left: r.left + r.width / 2 - f.left - f.width / 2, behavior: "smooth"});
+});
+document.querySelectorAll("nav button[data-tab], #world-btn").forEach(b => b.addEventListener("click", () => setTimeout(moreFilters)));
+setSize();
+
+// Mantener pulsado un programa: favorito o aviso sin abrir la ficha
+const quick = document.getElementById("quick");
+let press = 0, pressAt = null, pressed = false, quickEv = null;
+const stopPress = () => clearTimeout(press);
+mainBox.addEventListener("pointerdown", e => {
+  stopPress();
+  pressed = false;
+  const el = e.target.closest("[data-c]");
+  if (!el || e.target.closest("[data-live]")) return;
+  const channel = CHANNELS[el.dataset.c], ev = channel?.events[el.dataset.e];
+  if (!ev) return;
+  pressAt = [e.clientX, e.clientY];
+  press = setTimeout(() => {
+    pressed = true;
+    quickEv = {ev, channel: channel.name};
+    document.getElementById("q-title").textContent = ev.t;
+    document.getElementById("q-fav").textContent = favorites.some(f => f.t === ev.t && f.ch === channel.name) ? "Quitar de favoritos" : "Añadir a favoritos";
+    document.getElementById("q-cal").hidden = ev.hi <= Date.now() / 1000;
+    quick.classList.add("show");
+    navigator.vibrate?.(20);
+  }, 550);
+});
+mainBox.addEventListener("pointermove", e => { if (pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 10) stopPress(); });
+["pointerup", "pointercancel"].forEach(t => addEventListener(t, stopPress));
+mainBox.addEventListener("scroll", stopPress, true);
+mainBox.addEventListener("contextmenu", e => { if (e.target.closest("[data-c]")) e.preventDefault(); });
+// Al soltar tras mantener pulsado no debe abrirse la ficha
+addEventListener("pointerdown", () => { pressed = false; }, true);
+addEventListener("click", e => { if (pressed) { pressed = false; e.stopPropagation(); e.preventDefault(); } }, true);
+const quickPick = () => { currentEvent = quickEv; quick.classList.remove("show"); };
+document.getElementById("q-fav").onclick = () => { quickPick(); document.getElementById("fav-btn").click(); };
+document.getElementById("q-cal").onclick = () => { quickPick(); document.getElementById("sheet-cal").click(); };
+document.getElementById("q-info").onclick = () => { quickPick(); openSheet(quickEv.ev, quickEv.channel); };
+quick.onclick = e => { if (e.target === quick) quick.classList.remove("show"); };
+
+// Deslizar la ficha hacia abajo la cierra
+[quick, document.getElementById("overlay")].forEach(o => {
+  const box = o.querySelector(".sheet");
+  let y0 = null, dy = 0;
+  box.addEventListener("touchstart", e => { y0 = box.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
+  box.addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    box.style.transform = dy ? `translateY(${dy}px)` : "";
+    if (dy) e.preventDefault();
+  }, {passive: false});
+  const end = () => { if (y0 !== null && dy > 90) o.classList.remove("show"); box.style.transform = ""; y0 = null; };
+  box.addEventListener("touchend", end);
+  box.addEventListener("touchcancel", end);
+});
 </script>
 </body>
 </html>
