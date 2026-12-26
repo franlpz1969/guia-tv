@@ -188,6 +188,13 @@ body[data-tab="ahora"] .filters button.on { background:#fff; color:#101c33; }
 .dots i { width:6px; height:6px; border-radius:3px; background:var(--line); transition:width .25s, background .25s; }
 .dots i.on { width:20px; background:var(--live); }
 .tile { background:linear-gradient(150deg, color-mix(in srgb,var(--c) 85%,#fff), var(--c) 60%, color-mix(in srgb,var(--c) 70%,#000)); }
+.view-btn { display:block; margin:8px 14px 8px auto; padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--text); font:600 .85rem var(--font); cursor:pointer; }
+.compact { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); }
+.compact .item { min-width:0; gap:8px; padding:7px 8px; border-right:1px solid var(--line); }
+.compact .tile { width:32px; height:32px; font-size:.8rem; }
+.compact .title { font-size:.82rem; -webkit-line-clamp:1; }
+.compact .meta { font-size:.72rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.compact .thumb, .compact .until { display:none; }
 .item, .group { transition:background-color .15s; }
 .item:active, .group:active { background:var(--tint); }
 .sheet { border-top:6px solid var(--sheet, var(--live)); }
@@ -756,14 +763,24 @@ setInterval(() => {
   showSlide(true);
 }, 5000);
 
+let compact = false;
+try { compact = localStorage.getItem("compact") === "1"; } catch (e) {}
+document.getElementById("ahora").addEventListener("click", e => {
+  if (!e.target.closest(".view-btn")) return;
+  compact = !compact;
+  try { localStorage.setItem("compact", compact ? "1" : ""); } catch (err) {}
+  renderAhora();
+});
 function renderAhora() {
   let html = "";
   byUse(visible()).forEach(ch => {
     const now = ch.events.find(isNow);
-    if (now && matches(ch, now)) html += item(ch, now, `${ch.name}, hasta las ${fmt(now.hf)} · quedan ${left(now)}`);
+    if (now && matches(ch, now)) html += item(ch, now, compact ? `${ch.name} · ${fmt(now.hf)}` : `${ch.name}, hasta las ${fmt(now.hf)} · quedan ${left(now)}`);
   });
   const keep = slide;
-  document.getElementById("ahora").innerHTML = staleNotice() + hero() + (html || empty("Sin emisiones actuales"));
+  const view = `<button type="button" class="view-btn" aria-pressed="${compact}">${compact ? "Vista normal" : "Vista compacta"}</button>`;
+  document.getElementById("ahora").innerHTML = staleNotice() + (compact ? view : hero() + view)
+    + (!html ? empty("Sin emisiones actuales") : compact ? `<div class="compact">${html}</div>` : html);
   slide = keep;
   showSlide(false);
   const box = document.querySelector("#ahora .hero");
