@@ -25,9 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 actualizar.py
-      - run: python3 internacional.py || curl -sfo guia-int.json https://franlpz1969.github.io/guia-tv/guia-int.json || echo "[]" > guia-int.json
       - run: timeout 400 python3 mundo.py || curl -sfo mundo.json https://franlpz1969.github.io/guia-tv/mundo.json || echo "[]" > mundo.json
-      - run: mkdir _site && cp index.html guia.json guia-int.json mundo.json favicon.svg apple-touch-icon.png icon-192.png icon-512.png manifest.json sw.js *.woff2 _site/
+      - run: mkdir _site && cp index.html guia.json mundo.json favicon.svg apple-touch-icon.png icon-192.png icon-512.png manifest.json sw.js *.woff2 _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
