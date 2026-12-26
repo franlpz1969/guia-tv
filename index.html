@@ -307,6 +307,9 @@ header { position:relative; }
 #opt-menu button::after { font-size:.9rem; }
 .slide.soon .ch::before { display:none; }
 .slide.soon button[data-live] { display:none; }
+#genre { flex-shrink:0; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:var(--surface); color:var(--text); font:600 .82rem var(--font); cursor:pointer; }
+#genre[hidden] { display:none; }
+body[data-tab="ahora"] #genre { background:#fff; color:#101c33; border-color:transparent; }
 </style>
 </head>
 <body data-tab="ahora">
@@ -579,18 +582,16 @@ document.getElementById("ch-list").addEventListener("pointerdown", e => {
   };
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
-Object.entries(GENRES).forEach(([key, label]) => {
-  const b = document.createElement("button");
-  b.textContent = label;
-  if (!key) b.className = "on";
-  b.onclick = () => {
-    genre = key;
-    document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("on", x === b));
-    renderAll();
-    document.getElementById("main").scrollTop = 0;
-  };
-  document.getElementById("filters").appendChild(b);
-});
+const genreSel = document.createElement("select");
+genreSel.id = "genre";
+genreSel.setAttribute("aria-label", "Tipo de programa");
+Object.entries(GENRES).forEach(([key, label]) => genreSel.add(new Option(key ? label : "Todo", key)));
+genreSel.onchange = () => {
+  genre = genreSel.value;
+  renderAll();
+  document.getElementById("main").scrollTop = 0;
+};
+document.getElementById("filters").appendChild(genreSel);
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function ref(ch, ev) { return `data-c="${CHANNELS.indexOf(ch)}" data-e="${ch.events.indexOf(ev)}"`; }
 function matches(ch, ev) { return !genre || ev.g === genre; }
@@ -1084,7 +1085,7 @@ document.querySelectorAll("nav button").forEach(btn => {
     btn.classList.add("active");
     document.getElementById(btn.dataset.tab).classList.add("active");
     document.getElementById("filters").classList.toggle("hide", btn.dataset.tab === "favoritos");
-    document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach(b => b.hidden = btn.dataset.tab === "cine");
+    genreSel.hidden = btn.dataset.tab === "cine";
     const grid = btn.dataset.tab === "parrilla", night = btn.dataset.tab === "noche";
     const tools = document.getElementById("grid-tools");
     tools.classList.toggle("show", grid || night);
@@ -1133,10 +1134,8 @@ function setCountry(value) {
   country = value;
   worldBtn.setAttribute("aria-pressed", value === "mundo");
   genre = "";
-  document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach((b, i) => {
-    b.classList.toggle("on", i === 0);
-    b.style.display = value ? "none" : "";
-  });
+  genreSel.value = "";
+  genreSel.style.display = value ? "none" : "";
   document.getElementById("manage").style.display = document.getElementById("view-btn").style.display = value ? "none" : "";
   try { localStorage.setItem("country", value); } catch (e) {}
 }
