@@ -1058,7 +1058,7 @@ function openLive(name) {
   stopVideo();
   video.hidden = !info.u.length;
   document.getElementById("player-full").hidden = !info.u.length;
-  castBtn.hidden = !canCast || !info.u.length;
+  castBtn.hidden = !info.u.length;
   playerMsg(info.u.length ? "Conectando…" : info.e ? "" : "Esta cadena solo emite en su web oficial.");
   if (info.e && !info.u.length) embed(info.e, video);
   document.getElementById("overlay").classList.remove("show");
@@ -1068,7 +1068,6 @@ function openLive(name) {
 }
 // Chromecast (Remote Playback) o AirPlay. La tele necesita la dirección del directo, no el vídeo de hls.js
 const castBtn = document.getElementById("player-cast");
-const canCast = !!(mainVideo.webkitShowPlaybackTargetPicker || mainVideo.remote);
 castBtn.onclick = async () => {
   const fail = () => playerMsg("No se puede enviar desde aquí. Prueba con «Transmitir» en el menú del navegador.");
   try {
@@ -1083,7 +1082,8 @@ castBtn.onclick = async () => {
       playerMsg("");
     }
     if (mainVideo.webkitShowPlaybackTargetPicker) mainVideo.webkitShowPlaybackTargetPicker();
-    else await mainVideo.remote.prompt();
+    else if (mainVideo.remote) await mainVideo.remote.prompt();
+    else fail();
   } catch (e) {
     if (e?.name !== "NotAllowedError" && e?.name !== "AbortError") fail();
   }
