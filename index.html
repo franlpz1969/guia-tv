@@ -310,12 +310,47 @@ header { position:relative; }
 .slide.soon button[data-live] { display:none; }
 [data-c] { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 #filters.more { -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent); mask-image:linear-gradient(90deg,#000 86%,transparent); }
+.search-wrap { flex:1; min-width:0; display:flex; position:relative; }
+.search-wrap #search { width:100%; padding-right:40px; }
+#search::-webkit-search-cancel-button { display:none; }
+#search-clear { position:absolute; right:0; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0; background:none; color:#fff; font-size:1.3rem; cursor:pointer; }
+#search-all { margin-top:12px; min-height:44px; padding:0 18px; border:1px solid var(--line); border-radius:8px; background:var(--accent); color:var(--on-accent); font-weight:600; cursor:pointer; }
+body.mundo-on nav button.active { color:var(--muted); box-shadow:none; }
+#world-btn[aria-pressed="true"] { box-shadow:0 0 0 2px var(--live); }
+header { z-index:70; }
+footer { white-space:nowrap; overflow:hidden; font-size:min(.68rem, 2.9vw); }
+.sheet-x { position:absolute; right:8px; top:8px; width:44px; height:44px; border:0; border-radius:50%; background:rgba(5,9,20,.55); color:#fff; font-size:1.5rem; line-height:1; }
+.sheet-art h2 { padding-right:36px; }
+.s-chan { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px; font-size:.85rem; color:var(--muted); }
+.s-chan b { color:var(--text); font-size:.95rem; }
+.s-chan p { width:100%; }
+.s-chan .tile, .ch-row .tile { width:34px; height:34px; font-size:.75rem; }
+.tile .logo { border-radius:0; box-shadow:none; }
+.star-btn { flex-shrink:0; align-self:center; width:44px; height:44px; margin:-4px -10px -4px -6px; border:0; background:none; color:var(--muted); font-size:1.25rem; }
+.star-btn[aria-pressed="true"] { color:var(--live); }
+.compact .star-btn { display:none; }
+.rem-mark { margin-right:4px; font-size:.8em; }
+.station-box { position:relative; display:grid; }
+.station-star { position:absolute; right:0; top:0; width:44px; height:44px; border:0; background:none; color:#fff; font-size:1.35rem; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+#player-now { color:var(--muted); font-size:.9rem; }
+#zap-pos::after { content:" · desliza ↕"; }
+.zstage .cover { width:auto; height:auto; aspect-ratio:auto; max-width:min(100%, 300px); max-height:min(100%, 440px); object-fit:contain; }
+/* Zona táctil de al menos 44 px sin agrandar el dibujo */
+header > .head-btn, #filters button, .regions button, .grid-tools button { position:relative; }
+header > .head-btn::before, #filters button::before, .regions button::before, .grid-tools button::before { content:""; position:absolute; inset:-7px -3px; }
+/* Tema claro: cabecera y filtros claros */
+:root[data-theme="light"] header, :root[data-theme="light"] body[data-tab="ahora"] .filters { background:var(--surface); color:var(--text); }
+:root[data-theme="light"] header > .head-btn, :root[data-theme="light"] #search, :root[data-theme="light"] body[data-tab="ahora"] #filters button { background-color:rgba(16,28,51,.07); color:var(--text); }
+:root[data-theme="light"] body[data-tab="ahora"] #filters button.on, :root[data-theme="light"] header > #world-btn[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
+:root[data-theme="light"] #search::placeholder { color:var(--muted); }
+:root[data-theme="light"] #search-clear { color:var(--text); }
+:root[data-theme="light"] .hero { background:var(--bg); }
 </style>
 </head>
 <body data-tab="ahora">
 <header>
   <div class="logo">Mi Guía TV</div>
-  <input type="search" id="search" placeholder="Buscar" aria-label="Buscar programas o canales">
+  <div class="search-wrap"><input type="search" id="search" placeholder="Buscar" aria-label="Buscar programas o canales"><button id="search-clear" type="button" aria-label="Borrar búsqueda" hidden>×</button></div>
   <button id="world-btn" class="head-btn" type="button" aria-label="Directos del mundo" title="Directos del mundo" aria-pressed="false">🌐</button>
   <button id="opt-btn" class="head-btn" type="button" aria-label="Opciones" title="Opciones" aria-expanded="false" aria-controls="opt-menu">⚙</button>
   <div id="opt-menu" hidden>
@@ -324,6 +359,8 @@ header { position:relative; }
     <button id="full" class="head-btn" type="button" aria-label="Pantalla completa">⛶</button>
     <button id="theme" type="button"></button>
     <button id="size-btn" class="head-btn" type="button">A+</button>
+    <button id="order-btn" class="head-btn" type="button">⇅</button>
+    <button id="shop-btn" class="head-btn" type="button">🛒</button>
   </div>
 </header>
 
@@ -357,6 +394,7 @@ header { position:relative; }
 <div class="overlay" id="player">
   <div class="sheet">
     <h2 id="player-title"></h2>
+    <div id="player-now"></div>
     <video id="video" controls autoplay playsinline></video>
     <div id="player-msg"></div>
     <button class="fav-btn secondary" id="player-cast" type="button" hidden>Enviar a la tele</button>
@@ -426,7 +464,8 @@ header { position:relative; }
 <div class="overlay" id="overlay">
   <div class="sheet">
     <div class="sheet-art"><span id="s-art"></span><div><h2 id="s-title"></h2>
-    <div class="time" id="s-time"></div></div></div>
+    <div class="time" id="s-time"></div></div><button type="button" class="sheet-x" id="sheet-x" aria-label="Cerrar">×</button></div>
+    <div class="s-chan" id="s-chan"></div>
     <div class="desc" id="s-desc"></div>
     <div class="desc" id="s-more"></div>
     <button class="fav-btn" id="fav-btn">Añadir a favoritos</button>
@@ -437,8 +476,8 @@ header { position:relative; }
 </div>
 
 <script>
-const CHANNELS = [{"name": "La 1", "events": []}, {"name": "La 2", "events": []}, {"name": "Cuatro", "events": []}, {"name": "Telecinco", "events": []}, {"name": "FDF", "events": []}, {"name": "Energy", "events": []}, {"name": "Divinity", "events": []}, {"name": "24 Horas", "events": []}, {"name": "GOL", "events": []}, {"name": "Boing", "events": []}, {"name": "Clan", "events": []}, {"name": "Canal Sur", "events": []}, {"name": "Aragón TV", "events": []}, {"name": "TV3", "events": []}, {"name": "Telemadrid", "events": []}];
-const LIVE = {"La 1":{"u":["https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15619&avod=1&coppa=0&td=6&is_lat=[LMT]&dnt=[DNS]&us_privacy=[US_PRIVACY]&did=[DEVICE_ID]&ip=[IP]&ua=[UA]&ifa_type=[IFA_TYPE]&app_bundle=[APP_BUNDLE]"],"w":"https://www.rtve.es/play/videos/directo/la-1/"},"La 2":{"u":["https://rtvelivestream.rtve.es/rtvesec/la2/la2_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15618"],"w":"https://www.rtve.es/play/videos/directo/la-2/"},"Cuatro":{"u":[],"w":"https://www.mediasetinfinity.es/directo/cuatro/"},"Telecinco":{"u":[],"w":"https://www.mediasetinfinity.es/directo/telecinco/"},"LaSeptima":{"u":[],"w":"https://laseptima.com/la-septima-tv-directo/"},"FDF":{"u":[],"w":"https://www.mitele.es/directo/fdf"},"Energy":{"u":[],"w":"https://www.mitele.es/directo/energy"},"Divinity":{"u":[],"w":"https://www.mitele.es/directo/divinity"},"Bemad":{"u":[],"w":"https://www.mitele.es/directo/bemad"},"BOM":{"u":["https://squirrel.cdn.plenitas.pro/bomcine/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/428852-bom-cine"},"Squirrel":{"u":["https://squirrel.cdn.plenitas.pro/squirrel-es/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/428849-squirrel"},"Squirrel2":{"u":["https://squirrel.cdn.plenitas.pro/squirreldos/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/428850-squirreldos"},"ElToroTV":{"u":["https://streaming-1.eltorotv.com/lb0/eltorotv-streaming-web/index.m3u8","https://edge-nodo-002.streaming.hitcloser.net/eltorotv-streaming-web/index.m3u8"],"w":"https://eltorotv.com/tv-en-directo"},"13":{"u":[],"w":"https://www.cope.es/directos/trece"},"DMax":{"u":[],"w":"https://dmax.marca.com/en-directo"},"DKISS":{"u":[],"w":"https://www.dkiss.es"},"Veo7":{"u":[],"w":"https://www.veo7.com"},"TEN":{"u":[],"w":"https://tentv.es"},"RNE":{"u":["https://ztnr.rtve.es/ztnr/6688753.m3u8","https://rtvelivestream.rtve.es/rtvesec/rne/rne_para_todos_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/rne-streamings/play-rneaccesible/"},"24 Horas":{"u":["https://ztnr.rtve.es/ztnr/1694255.m3u8","https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15621"],"w":"https://www.rtve.es/play/videos/directo/24h/"},"Euronews":{"u":[],"w":"https://es.euronews.com/live"},"324":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/canal324-hls/master.m3u8","https://directes-tv-cat.3catdirectes.cat/live-origin/canal324-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-content/canal324-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/canal324-hls/master.m3u8","https://directes-tv-int.3catdirectes.cat/live-content/canal324-hls/master.m3u8","https://directes-tv-int.3catdirectes.cat/live-origin/canal324-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/3catinfo-tv/"},"RNE Radio5":{"u":["https://ztnr.rtve.es/ztnr/6982917.m3u8"],"w":"https://www.rtve.es/play/radio/radio-5/"},"ElPais":{"u":[],"w":"https://elpais.com"},"ElConfidencial":{"u":["https://sis-global.prod.samsungtv.plus/v1/tvpprd/sc-bmo0niz694whx.m3u8"],"w":"https://www.elconfidencial.com/television/"},"OndaCero":{"u":[],"w":"https://www.ondacero.es"},"Negocios":{"u":["https://negociostv-negociostv-samsunges.amagi.tv/hls/amagi_hls_data_negociost-negociostv-samsunges/CDN/playlist.m3u8"],"w":"https://www.negocios.com/directo"},"TDP":{"u":["https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15601&avod=1&coppa=0&td=6&is_lat=[LMT]&dnt=[DNS]&us_privacy=[US_PRIVACY]&did=[DEVICE_ID]&ip=[IP]&ua=[UA]&ifa_type=[IFA_TYPE]&app_bundle=[APP_BUNDLE]"],"w":"https://www.rtve.es/play/videos/directo/tdp/"},"GOL":{"u":[],"w":"https://replaytv.es/en-directo"},"E3":{"u":["https://directes-tv-cat.3catdirectes.cat/live-origin/esport3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/esport3-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/esport3/"},"Vinx":{"u":["https://live.enfoque.media:5443/live/streams/vinxtv.m3u8"],"w":"https://vinxtv.es/directo"},"RMTV":{"u":["https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8","https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8"],"w":"https://www.realmadrid.com/real-madrid-tv"},"Top Barça":{"u":["https://amg17560-fcb-amg17560c2-samsung-es-9803.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg17560-fcbarcelona-topbarcaspanish-samsunges/playlist.m3u8","https://amg17560-fcb-amg17560c3-lg-es-11383.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg17560-fcbarcelona-topbarcacatala-lges/playlist.m3u8"],"w":"https://www.rakuten.tv/es/live_channels/top-barca-es"},"Betis":{"u":[],"w":"https://www.realbetisbalompie.es/rtvbetis/directo-tv/"},"Horse":{"u":["https://squirrel.cdn.plenitas.pro/hprse-es/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/419921-horse-tv"},"Nautical Channel":{"u":["https://squirrel.cdn.plenitas.pro/nautical-es/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/419922-nautical-channel"},"Boing":{"u":[],"w":"https://www.mitele.es/directo/boing"},"Clan":{"u":["https://ztnr.rtve.es/ztnr/5466990.m3u8","https://rtvelivestream.rtve.es/rtvesec/clan/clan_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15620"],"w":"https://www.rtve.es/play/videos/directo/clan/"},"SX3":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/super3-hls/master.m3u8","https://directes-tv-cat.3catdirectes.cat/live-origin/super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-content/super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/super3-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/sx3/"},"EnergeekRetro":{"u":[],"w":"https://neotv.energeek.cl/canal?slug=energeek"},"EnergeekFan":{"u":[],"w":"https://neotv.energeek.cl/canal?slug=energeek-fan"},"mtmad 24h":{"u":[],"w":"https://www.mitele.es/directo/mtmad-24h"},"HOLA Play":{"u":[],"w":"https://hola.tv"},"RTVE Conciertos R3":{"u":["https://ztnr.rtve.es/ztnr/6924117.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm11_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/conciertos-radio-3/"},"RTVE Cuentame":{"u":["https://ztnr.rtve.es/ztnr/6909843.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm7_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-cuentame/"},"RTVE Promesa":{"u":["https://ztnr.rtve.es/ztnr/2472039.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm1_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-promesa/"},"RTVE Epoca":{"u":["https://ztnr.rtve.es/ztnr/16464388.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm5_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-larevuelta/"},"RTVE SomosCine":{"u":["https://ztnr.rtve.es/ztnr/6909845.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm6_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-somoscine/"},"RTVE Cocina":{"u":["https://ztnr.rtve.es/ztnr/16656232.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm20_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-cocina/"},"RTVE PopUp":{"u":["https://ztnr.rtve.es/ztnr/16862827.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm26_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-alcieloconella/"},"RTVE PopUp2":{"u":["https://ztnr.rtve.es/ztnr/17232941.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm28_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-rtve70/"},"RTVE PopUp3":{"u":["https://ztnr.rtve.es/ztnr/16838746.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm25_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-lineales/play-navidad/"},"Mitele Comedia":{"u":[],"w":"https://www.mitele.es/directo/mitele-comedia/"},"Mitele Calle":{"u":[],"w":"https://www.mitele.es/directo/mitele-en-la-calle/"},"Mitele Series":{"u":[],"w":"https://www.mitele.es/directo/mitele-top-series/"},"Mitele Viajes":{"u":[],"w":"https://www.mitele.es/directo/mitele-viajes/"},"Canal Sur":{"u":[],"w":"https://www.canalsurmas.es/videos/131772-canal-sur-andalucia"},"7TV Andalucía":{"u":["https://especial7tv.gestec-video.com/hls/regional.m3u8"],"w":"https://www.7tvandalucia.es/video/andalucia/directo/20250718114601000917.html"},"Almería 24h":{"u":["https://broadcast1.radioponiente.org/almeria24h_aac/index.m3u8"],"w":"https://www.almeria24htv.com"},"OndaCadiz":{"u":["https://ondacadiztv.es:30443/octv/directo_multi/playlist.m3u8","https://ondacadiztv.es:30443/octv/24h/playlist.m3u8"],"w":"https://ondacadiz.es/television-directo"},"TuyaLaJanda":{"u":["https://nimble.tuyapro.es/app/tv/playlist.m3u8"],"w":"https://tuyatv.com"},"OndaAlgeciras":{"u":["https://cloudtv.provideo.es/live/algecirastv-livestream.m3u8"],"w":"https://ondaalgecirastv.com/en-directo/"},"PTV Malaga":{"u":["https://streamer.zapitv.com/PTV-malaga/index.m3u8"],"w":"https://ptvtelecom.com/canales/malaga.html"},"HuelvaTV":{"u":[],"w":"https://alacarta.huelvatv.com/directo/"},"Teleonuba":{"u":["https://5f71743aa95e4.streamlock.net:1936/Teleonuba/endirecto/playlist.m3u8"],"w":"https://www.teleonuba.es/en-directo/"},"CanalCosta":{"u":["https://5f71743aa95e4.streamlock.net:1936/CanalcostaTV/endirecto/playlist.m3u8"],"w":"https://www.canalcostatv.es"},"Condavision":{"u":["https://5f71743aa95e4.streamlock.net:1936/Condavision/endirecto/playlist.m3u8"],"w":"https://www.condavision.es"},"InterAlmeria":{"u":["https://interalmeria.tv/directo/live.m3u8"],"w":"https://www.interalmeria.tv/directo/"},"PTV Linares":{"u":["https://streamer.zapitv.com/ptv-linarez/index.m3u8"],"w":"https://www.ptvtelecom.com/canales/linares.html"},"PTV Sevilla":{"u":["https://streamer.zapitv.com/PTV_sevilla/index.m3u8"],"w":"https://ptvtelecom.com/canales/sevilla.html"},"SalTV":{"u":["https://nimble.tuyapro.es/saltv/tv/playlist.m3u8"],"w":"https://www.saltv.es/endirecto/"},"9LaLoma":{"u":["https://9laloma.tv/live.m3u8"],"w":"https://9laloma.tv/directo/"},"PTV Granada":{"u":["https://streamer.zapitv.com/PTV-granada/index.m3u8"],"w":"https://ptvtelecom.com/canales/granada.html"},"PTV Cordoba":{"u":["https://streamer.zapitv.com/PTV_CORDOBA/index.m3u8"],"w":"https://ptvtelecom.com/canales/cordoba.html"},"DiezTV Andujar":{"u":["https://streamtv2.elitecomunicacion.cloud:3305/live/10tvandujarlive.m3u8"],"w":"https://dieztv.es/dieztv-andujar-directo/"},"DiezTV LasVillas":{"u":["https://streaming.cloud.innovasur.es/mmj2/index.m3u8"],"w":"https://dieztv.es/dieztv-lasvillas-directo/"},"DiezTV Ubeda":{"u":["https://streaming.cloud.innovasur.es/mmj/index.m3u8"],"w":"https://dieztv.es/dieztv-ubeda-directo/"},"Aragón TV":{"u":[],"w":"https://www.aragonplay.es/watch/live/69934178aea15ae34fa39ad0"},"Aragón Noticias":{"u":[],"w":"https://www.aragonplay.es/watch/live/69f8215ba762c9b1ab324ac8"},"Canarias":{"u":["https://d1oyt3v08gcy18.cloudfront.net/index-events.m3u8","https://rtvclive.flumotion.cloud/rtvc1live/smil:channel1PRG.smil/playlist.m3u8"],"w":"https://www.canariasplay.es/videos/314784-rtvc-en-directo"},"La1 CAN":{"u":["https://rtvelivestream.rtve.es/rtvesec/can/la1_can_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-canarias/"},"La2 CAN":{"u":["https://rtvelivestream.rtve.es/rtvesec/can/la2_can_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-canarias/la-2-can/"},"24H CAN":{"u":["https://ztnr.rtve.es/ztnr/5473142.m3u8","https://rtvelivestream.rtve.es/rtvesec/can/24h_can_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-canarias/24-h-can/"},"Canal4 Tenerife":{"u":["https://videoserver.tmcreativos.com:19360/hkbpjryheu/hkbpjryheu.m3u8"],"w":"https://www.canal4tenerife.tv/directo/"},"MirameTV":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=13696&live=1"],"w":"https://mirametv.com"},"AtlánticoTV":{"u":["https://live.atlanticotelevision.com/hls/hi/index.m3u8"],"w":"https://www.atlanticotelevision.com/en-vivo-tv/"},"PopularTV S":{"u":["https://limited12.todostreaming.es/live/ptvcantabria-livestream.m3u8"],"w":"https://populartvcantabria.com/en-directo/"},"CMM":{"u":[],"w":"https://www.cmmplay.es/live/469/Television"},"Vision6":{"u":[],"w":"https://www.visionseis.tv/tv-online-vision-seis/"},"Imas":{"u":["https://secure3.todostreaming.es/live/imastv-livestream.m3u8"],"w":"https://imastv.es/directo-tv/"},"La7":{"u":[],"w":"https://www.cyltvplay.es/player/d3badef6-d229-4a27-9609-03df3d17ca3/la7/la7"},"La8CYL":{"u":[],"w":"https://www.cyltvplay.es/player/8ff2818d-60f4-43dd-a76f-7e43644e51d/la8av/la-8-avila"},"La8CYL Burgos":{"u":[],"w":"https://www.cyltvplay.es/player/f6b3c206-798e-4ef9-aad7-beb4c0369b0/la8bu/la-8-burgos"},"La8CYL Valla":{"u":[],"w":"https://www.cyltvplay.es/player/b2970950-0f6d-434f-a0ee-4159a270bf7/la8va/la-8-valladolid"},"TV3":{"u":["https://directes3-tv-cat.3catdirectes.cat/live-content/tv3-hls/master.m3u8","https://directes-tv-int-dev.3catdirectes.cat/live-content/tv3-uhd-cmaf/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/tv3/"},"C33":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/c33-super3-hls/master.m3u8","https://directes-tv-cat.3catdirectes.cat/live-origin/c33-super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-content/c33-super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/c33-super3-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/33/"},"La1 CAT":{"u":["https://rtvelivestream.rtve.es/rtvesec/cat/la1_cat_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-catalunya/"},"La2 CAT":{"u":["https://rtvelivestream.rtve.es/rtvesec/cat/la2_cat_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-catalunya/la-2-cat/"},"24H CAT":{"u":["https://ztnr.rtve.es/ztnr/4952053.m3u8","https://rtvelivestream.rtve.es/rtvesec/cat/24h_cat_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-catalunya/24h-cat/"},"RNE Radio4":{"u":["https://ztnr.rtve.es/ztnr/6982935.m3u8","https://rtvelivestream.rtve.es/rtvesec/rne/rne_r4_cam_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/radio-4-webcam/79888/"},"BonDiaTV CAT":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/bondia-hls/master.m3u8","https://directes-tv-int.3catdirectes.cat/live-content/bondia-hls/master.m3u8"],"w":"https://www.3cat.cat/bondiatv/"},"BTV":{"u":["https://cdnapisec.kaltura.com/p/2346171/sp/234617100/playManifest/entryId/1_vfibi2fe/protocol/https/format/applehttp/a.m3u8?referrer=aHR0cHM6Ly9iZXRldmUuY2F0"],"w":"https://beteve.cat/en-directe/"},"Xarxa Canal Terres Ebre":{"u":[],"w":"https://canalte.cat/en-directe/"},"Xarxa El 9 TV":{"u":[],"w":"https://el9nou.cat/el9tv/"},"Xarxa Canal21 Ebre":{"u":[],"w":"https://www.canal21ebre.com/inici/en-directe/"},"Xarxa Canal Reus TV":{"u":["https://ingest2-video.streaming-pro.com/creus/stream/playlist.m3u8"],"w":"https://canalreus.cat/directe/"},"Xarxa EmpordaTV":{"u":["https://video3.lhdserver.es/empordatv2/live.m3u8"],"w":"https://www.empordadigital.cat/directe/"},"Xarxa Canal Terrassa":{"u":["https://ingest2-video.streaming-pro.com/canalterrassa/stream/playlist.m3u8"],"w":"https://canalterrassa.cat/directe/"},"Xarxa TAC12":{"u":["https://ingest3-video.streaming-pro.com/tac12_ABR/stream/playlist.m3u8"],"w":"https://www.tac12.tv/en-directe"},"Xarxa TVMataro":{"u":[],"w":"https://www.tvmataro.cat/sp/programacio"},"Xarxa LleidaTV":{"u":["https://liveingesta318.cdnmedia.tv/lleidatvlive/smil:live.smil/playlist.m3u8?DVR","https://liveingesta118.cdnmedia.tv/lleidatvlive/smil:lleidatvocasional.smil/playlist.m3u8?DVR"],"w":"https://ott.lleidatv.cat/ca/pl/6"},"Xarxa Canal Blau":{"u":[],"w":"https://canalblau.tv"},"Xarxa TV Costa Brava":{"u":["https://liveingesta318.cdnmedia.tv/costabravatvlive/smil:live.smil/playlist.m3u8"],"w":"https://www.tvcostabrava.com/canals-online"},"Xarxa Olot TV":{"u":[],"w":"https://laxarxames.cat/player/8042"},"Xarxa Televisio Hospitalet":{"u":["https://liveingesta318.cdnmedia.tv/tvhospitaletlive/smil:tvhospitalet.smil/playlist.m3u8?DVR"],"w":"https://lhdigital.cat/en-directe/"},"Xarxa Cugat Media":{"u":[],"w":"https://www.cugat.cat/tv-directe/"},"Xarxa Penedes TV":{"u":["https://liveingesta318.cdnmedia.tv/rtvvilafrancalive/smil:live.smil/playlist.m3u8?DVR"],"w":"https://www.rtvvilafranca.cat/penedes-televisio-en-directe/"},"Xarxa Canal Taronja Central":{"u":["https://ingest1-video.streaming-pro.com/canaltaronja/central/playlist.m3u8"],"w":"https://www.central.canaltaronja.cat"},"Xarxa TV Bergueda":{"u":[],"w":"https://tvbergueda.cat/en-directe"},"Xarxa Canal Taronja Anoia":{"u":["https://ingest1-video.streaming-pro.com/canaltaronja/anoia/playlist.m3u8"],"w":"https://www.anoia.canaltaronja.cat"},"Xarxa VOTV":{"u":["https://ingest2-video.streaming-pro.com/votv/streaming_web/playlist.m3u8"],"w":"https://votv.cat/votv-en-directe/"},"Xarxa Canal 10 Emporda":{"u":["https://ventdelnord.tv:8080/escala/directe.m3u8"],"w":"https://www.canal10.cat/endirecte"},"Xarxa Televisio BDN":{"u":["https://liveingesta318.cdnmedia.tv/badalonatvlive/smil:live.smil/playlist.m3u8?DVR"],"w":"https://www.bdncom.cat/ca"},"Xarxa TV Girona":{"u":[],"w":"https://laxarxames.cat/player/8044"},"Pirineus":{"u":[],"w":"https://www.pirineustv.cat"},"Xarxa Valles Visio":{"u":[],"w":"https://vallesvisio.cat/333281-2/"},"Xarxa TV Sabadell Valles":{"u":["https://ingest1-video.streaming-pro.com/canaltaronja/sabadell/playlist.m3u8"],"w":"https://www.sabadell.canaltaronja.cat/sabadell-valles/directe/"},"Xarxa Banyoles TV":{"u":[],"w":"https://www.laxarxames.cat/player/8029"},"Xarxa Televisio Ripolles":{"u":[],"w":"https://laxarxames.cat/player/8047"},"Xarxa ETV":{"u":["https://liveingesta318.cdnmedia.tv/tvetvlive/smil:rtmp01.smil/playlist.m3u8?DVR"],"w":"https://etv.cat/#directe"},"Telemadrid":{"u":[],"w":"https://www.tlmad.es/pages/live/telemadrid"},"LaOtra":{"u":[],"w":"https://www.tlmad.es/pages/live/laotra"},"CanalRed":{"u":[],"w":"https://canalred.tv"},"Distrito":{"u":["https://live.emitstream.com/hls/3mn7wpcv7hbmxmdzaxap/master.m3u8"],"w":"https://distritotv.es"},"EsTuTele":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=16818&live=1&avod=1&cb=[CACHEBUSTER]&site_page=https%3A%2F%2Ftdtchannels.com&site_name=tdtchannels&hls_marker=1&content_cat=IAB1&content_genre=Entertainment&content_id=Estutele&content_language=es&content_rating=TV-G&content_title=Estutele&coppa=0&ssai_enabled=1"],"w":"https://estutele.com"},"NaTV":{"u":[],"w":"https://www.navarratelevision.es/Directo"},"APUNT":{"u":[],"w":"https://www.apuntmedia.es/directe/directe-tv_136_1392524.html"},"7Televalencia":{"u":[],"w":"https://7televalencia.com/directo-7televalencia/"},"8M":{"u":["https://newscript.gestec-video.com/hls/8TVEVENTOS.m3u8"],"w":"https://laocho.tv/tv-en-directo/"},"TeleElx":{"u":["https://tvdirecto.teleelx.es/stream/teleelx.m3u8"],"w":"https://teleelx.es/directo/"},"Alacanti":{"u":["https://streaming01.gestec-video.com/hls/artequatreAlacanti.m3u8"],"w":"https://www.alacantitv.com/en-directo/"},"Informacion":{"u":[],"w":"https://www.informacion.es/videos/informaciontv/"},"Elche7":{"u":["https://elche7tv.gestec-video.com/hls/canal2.m3u8"],"w":"https://elche7tv.es/tv-en-directo/"},"Levante":{"u":[],"w":"https://www.levante-emv.com/videos/levante-tv"},"Punt3":{"u":["https://bit.controlstreams.com:5443/LiveApp/streams/punt3.m3u8"],"w":"https://www.punt3.es/Directo/"},"Extremadura":{"u":["https://d2ymuyhevki1a1.cloudfront.net/wct-ddd2992e-86fc-4611-a491-7f392259e9ba/continuous/9be76611-d2cd-474d-bf19-ef702ba31b02/index.m3u8"],"w":"https://www.canalextremadura.app/videos/182630-canal-video-24h"},"TVGAL":{"u":["https://crtvg-europa.flumotion.cloud/playlist_dvr.m3u8"],"w":"https://www.agalega.gal/videos/76475-tvg"},"TVG2":{"u":["https://crtvg-tvg2.flumotion.cloud/playlist_dvr.m3u8"],"w":"https://www.agalega.gal/videos/77550-tv-g2"},"TeleVigo":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?cb=[CACHEBUSTER]&network_id=16113&live=1&avod=0&hls_marker=1&position=preroll&pod_duration=120&app_bundle=com.streamingconnect.viva&app_domain=mirametv.live&app_category=linear_tv&ssai_enabled=1&content_cat=IAB1&content_channel=televigo&content_genre=tv_broadcaster&content_network=streamingconnect&content_rating=TV-G&us_privacy=[US_PRIVACY]&gdpr=[GDPR]&ifa_type=[IFA_TYPE]&min_ad_duration=6&max_ad_duration=120&content_id=[CONTENT_ID]"],"w":"https://www.televigo.com"},"IB3":{"u":[],"w":"https://ib3.org/directe"},"7Rioja":{"u":[],"w":"https://www.7rioja.tv/Directo"},"MelillaTV":{"u":[],"w":"https://tvmelilla.es/directo.php"},"ETB1":{"u":["https://cdn1.etbon.eus/etb1/index.m3u8"],"w":"https://etbon.eus/ch/etb-1"},"ETB2":{"u":["https://cdn1.etbon.eus/etb2/index.m3u8"],"w":"https://etbon.eus/ch/etb-2"},"ETB1ON":{"u":["https://cdn1.etbon.eus/etb1on/index.m3u8"],"w":"https://etbon.eus/ch/etb-1on"},"ETB2ON":{"u":["https://cdn1.etbon.eus/etb2on/index.m3u8"],"w":"https://etbon.eus/ch/etb-2on"},"ETBON Oca1":{"u":["https://cdn1.etbon.eus/oc1/index.m3u8"],"w":"https://etbon.eus/ch/oca-1"},"ETBON Conquistador":{"u":[],"w":"https://www.etbon.eus/ch/el-conquistador"},"ETBON HerriTxiki":{"u":[],"w":"https://etbon.eus/ch/herri-txiki-infernu-handi"},"ETBON VayaSemanita":{"u":[],"w":"https://www.etbon.eus/ch/vaya-semanita"},"ETBON Vascos mundo":{"u":[],"w":"https://etbon.eus/ch/finalak"},"TPA":{"u":[],"w":"https://www.rtpa.es/tpa-television"},"7RM":{"u":[],"w":"https://www.la7tv.es/video/a-la-carta/7tv-en-directo/20220810150726000939.html"},"PopularMU":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=12690&live=1"],"w":"https://populartvrm.com/directo"},"TVE INTER":{"u":["https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/tvei_eu_main_dvr_1080.m3u8","https://rtvelivestream.rtve.es/rtvesec/int/tvei_eu_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-internacional-europa/"},"TVE STAR":{"u":["https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/star_main_dvr_1080.m3u8","https://rtvelivestream.rtve.es/rtvesec/int/star_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/play-plus-europa/star-hd/"},"TVC":{"u":["https://directes-tv-es.3catdirectes.cat/live-content/tvc-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/tvc-hls/master.m3u8","https://directes3-tv-int.3catdirectes.cat/live-content/tvi-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/tv3/"},"TeleMadridInt":{"u":[],"w":"https://www.tlmad.es/pages/live/internacional"},"ATVHD":{"u":["https://livesg1.rtva.hiway.media/11a6d6f4-ee13-47c7-9c27-7313cf5424e2/manifest.m3u8"],"w":"https://www.rtva.ad/en-directe/atv"},"CNNInt":{"u":[],"w":"https://cnnespanol.cnn.com"},"France24":{"u":[],"w":"https://www.france24.com/es/en-vivo"},"TV5Monde":{"u":["https://ott.tv5monde.com/Content/HLS/Live/channel(europe)/variant.m3u8"],"w":"https://europe.tv5monde.com/en/live"},"TeleSUR":{"u":["https://mblesmain01.telesur.ultrabase.net/mbliveMain/hd/playlist.m3u8"],"w":"https://www.telesurtv.net"},"Cubavision":{"u":["https://cdn.teveo.cu/live/video/A36pWmuWvZBQskuZ/ngrp:gppfydfzpSUn9Udy.stream/playlist.m3u8"],"w":"https://teveo.cu/live/video/AKDdWvMTYzfsfnNJ/embed?auto=true"},"CGTN":{"u":[],"w":"https://espanol.cgtn.com/en-directo"},"AlJQ":{"u":["https://live-hls-web-aje-gcp.thehlive.com/AJE/index.m3u8","https://live-hls-web-aja.getaj.net/AJA/index.m3u8"],"w":"https://www.aljazeera.com/live"},"Medi1":{"u":["https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist_dvr.m3u8","https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist_dvr.m3u8","https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-afrique_tm7tu45/playlist_dvr.m3u8"],"w":"https://medi1tv.com"},"RNE Radio3":{"u":["https://ztnr.rtve.es/ztnr/6982918.m3u8"],"w":"https://www.rtve.es/play/videos/directo/radio-3-webcam/53522/"},"SolMusica":{"u":[],"w":"https://amcchannels.es/sol-musica"},"Solidaria":{"u":["https://stream.visual777.com/hls/out_2000/index.m3u8","https://stream.visual777.com/hls/out_3071/index.m3u8","https://canadaremar2.todostreaming.es/live/bolivia-stream.m3u8"],"w":"https://www.solidariatv.com"}};
+const CHANNELS = [{"name": "La 1", "events": []}, {"name": "La 2", "events": []}, {"name": "Antena 3", "events": []}, {"name": "Cuatro", "events": []}, {"name": "Telecinco", "events": []}, {"name": "laSexta", "events": []}, {"name": "FDF", "events": []}, {"name": "Energy", "events": []}, {"name": "Divinity", "events": []}, {"name": "Neox", "events": []}, {"name": "Nova", "events": []}, {"name": "Mega", "events": []}, {"name": "24 Horas", "events": []}, {"name": "GOL", "events": []}, {"name": "Boing", "events": []}, {"name": "Clan", "events": []}, {"name": "Canal Sur", "events": []}, {"name": "Aragón TV", "events": []}, {"name": "TV3", "events": []}, {"name": "Telemadrid", "events": []}];
+const LIVE = {"La 1":{"u":["https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15619&avod=1&coppa=0&td=6&is_lat=[LMT]&dnt=[DNS]&us_privacy=[US_PRIVACY]&did=[DEVICE_ID]&ip=[IP]&ua=[UA]&ifa_type=[IFA_TYPE]&app_bundle=[APP_BUNDLE]"],"w":"https://www.rtve.es/play/videos/directo/la-1/"},"La 2":{"u":["https://rtvelivestream.rtve.es/rtvesec/la2/la2_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15618"],"w":"https://www.rtve.es/play/videos/directo/la-2/"},"Cuatro":{"u":[],"w":"https://www.mediasetinfinity.es/directo/cuatro/"},"Telecinco":{"u":[],"w":"https://www.mediasetinfinity.es/directo/telecinco/"},"LaSeptima":{"u":[],"w":"https://laseptima.com/la-septima-tv-directo/"},"FDF":{"u":[],"w":"https://www.mitele.es/directo/fdf"},"Energy":{"u":[],"w":"https://www.mitele.es/directo/energy"},"Divinity":{"u":[],"w":"https://www.mitele.es/directo/divinity"},"Bemad":{"u":[],"w":"https://www.mitele.es/directo/bemad"},"BOM":{"u":["https://squirrel.cdn.plenitas.pro/bomcine/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/428852-bom-cine"},"Squirrel":{"u":["https://squirrel.cdn.plenitas.pro/squirrel-es/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/428849-squirrel"},"Squirrel2":{"u":["https://squirrel.cdn.plenitas.pro/squirreldos/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/428850-squirreldos"},"ElToroTV":{"u":["https://streaming-1.eltorotv.com/lb0/eltorotv-streaming-web/index.m3u8","https://edge-nodo-002.streaming.hitcloser.net/eltorotv-streaming-web/index.m3u8"],"w":"https://eltorotv.com/tv-en-directo"},"13":{"u":[],"w":"https://www.cope.es/directos/trece"},"DMax":{"u":[],"w":"https://dmax.marca.com/en-directo"},"DKISS":{"u":[],"w":"https://www.dkiss.es"},"Veo7":{"u":[],"w":"https://www.veo7.com"},"TEN":{"u":[],"w":"https://tentv.es"},"RNE":{"u":["https://ztnr.rtve.es/ztnr/6688753.m3u8","https://rtvelivestream.rtve.es/rtvesec/rne/rne_para_todos_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/rne-streamings/play-rneaccesible/"},"24 Horas":{"u":["https://ztnr.rtve.es/ztnr/1694255.m3u8","https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15621"],"w":"https://www.rtve.es/play/videos/directo/24h/"},"Euronews":{"u":[],"w":"https://es.euronews.com/live"},"324":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/canal324-hls/master.m3u8","https://directes-tv-cat.3catdirectes.cat/live-origin/canal324-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-content/canal324-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/canal324-hls/master.m3u8","https://directes-tv-int.3catdirectes.cat/live-content/canal324-hls/master.m3u8","https://directes-tv-int.3catdirectes.cat/live-origin/canal324-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/3catinfo-tv/"},"RNE Radio5":{"u":["https://ztnr.rtve.es/ztnr/6982917.m3u8"],"w":"https://www.rtve.es/play/radio/radio-5/"},"ElPais":{"u":[],"w":"https://elpais.com"},"ElConfidencial":{"u":["https://sis-global.prod.samsungtv.plus/v1/tvpprd/sc-bmo0niz694whx.m3u8"],"w":"https://www.elconfidencial.com/television/"},"OndaCero":{"u":[],"w":"https://www.ondacero.es"},"Negocios":{"u":["https://negociostv-negociostv-samsunges.amagi.tv/hls/amagi_hls_data_negociost-negociostv-samsunges/CDN/playlist.m3u8"],"w":"https://www.negocios.com/directo"},"TDP":{"u":["https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15601&avod=1&coppa=0&td=6&is_lat=[LMT]&dnt=[DNS]&us_privacy=[US_PRIVACY]&did=[DEVICE_ID]&ip=[IP]&ua=[UA]&ifa_type=[IFA_TYPE]&app_bundle=[APP_BUNDLE]"],"w":"https://www.rtve.es/play/videos/directo/tdp/"},"GOL":{"u":[],"w":"https://replaytv.es/en-directo"},"E3":{"u":["https://directes-tv-cat.3catdirectes.cat/live-origin/esport3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/esport3-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/esport3/"},"Vinx":{"u":["https://live.enfoque.media:5443/live/streams/vinxtv.m3u8"],"w":"https://vinxtv.es/directo"},"RMTV":{"u":["https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8","https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8"],"w":"https://www.realmadrid.com/real-madrid-tv"},"Top Barça":{"u":["https://amg17560-fcb-amg17560c2-samsung-es-9803.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg17560-fcbarcelona-topbarcaspanish-samsunges/playlist.m3u8","https://amg17560-fcb-amg17560c3-lg-es-11383.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg17560-fcbarcelona-topbarcacatala-lges/playlist.m3u8"],"w":"https://www.rakuten.tv/es/live_channels/top-barca-es"},"Betis":{"u":[],"w":"https://www.realbetisbalompie.es/rtvbetis/directo-tv/"},"Horse":{"u":["https://squirrel.cdn.plenitas.pro/hprse-es/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/419921-horse-tv"},"Nautical Channel":{"u":["https://squirrel.cdn.plenitas.pro/nautical-es/hls/master.m3u8"],"w":"https://www.squirrelplus.com/videos/419922-nautical-channel"},"Boing":{"u":[],"w":"https://www.mitele.es/directo/boing"},"Clan":{"u":["https://ztnr.rtve.es/ztnr/5466990.m3u8","https://rtvelivestream.rtve.es/rtvesec/clan/clan_main_dvr.m3u8","https://stream.ads.ottera.tv/playlist.m3u8?network_id=15620"],"w":"https://www.rtve.es/play/videos/directo/clan/"},"SX3":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/super3-hls/master.m3u8","https://directes-tv-cat.3catdirectes.cat/live-origin/super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-content/super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/super3-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/sx3/"},"EnergeekRetro":{"u":[],"w":"https://neotv.energeek.cl/canal?slug=energeek"},"EnergeekFan":{"u":[],"w":"https://neotv.energeek.cl/canal?slug=energeek-fan"},"mtmad 24h":{"u":[],"w":"https://www.mitele.es/directo/mtmad-24h"},"HOLA Play":{"u":[],"w":"https://hola.tv"},"RTVE Conciertos R3":{"u":["https://ztnr.rtve.es/ztnr/6924117.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm11_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/conciertos-radio-3/"},"RTVE Cuentame":{"u":["https://ztnr.rtve.es/ztnr/6909843.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm7_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-cuentame/"},"RTVE Promesa":{"u":["https://ztnr.rtve.es/ztnr/2472039.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm1_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-promesa/"},"RTVE Epoca":{"u":["https://ztnr.rtve.es/ztnr/16464388.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm5_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-larevuelta/"},"RTVE SomosCine":{"u":["https://ztnr.rtve.es/ztnr/6909845.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm6_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-somoscine/"},"RTVE Cocina":{"u":["https://ztnr.rtve.es/ztnr/16656232.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm20_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-cocina/"},"RTVE PopUp":{"u":["https://ztnr.rtve.es/ztnr/16862827.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm26_main.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-alcieloconella/"},"RTVE PopUp2":{"u":["https://ztnr.rtve.es/ztnr/17232941.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm28_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-rtve/play-rtve70/"},"RTVE PopUp3":{"u":["https://ztnr.rtve.es/ztnr/16838746.m3u8","https://rtvelivestream.rtve.es/eventual/gofast/playm25_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/canales-lineales/play-navidad/"},"Mitele Comedia":{"u":[],"w":"https://www.mitele.es/directo/mitele-comedia/"},"Mitele Calle":{"u":[],"w":"https://www.mitele.es/directo/mitele-en-la-calle/"},"Mitele Series":{"u":[],"w":"https://www.mitele.es/directo/mitele-top-series/"},"Mitele Viajes":{"u":[],"w":"https://www.mitele.es/directo/mitele-viajes/"},"Canal Sur":{"u":[],"w":"https://www.canalsurmas.es/videos/131772-canal-sur-andalucia"},"7TV Andalucía":{"u":["https://especial7tv.gestec-video.com/hls/regional.m3u8"],"w":"https://www.7tvandalucia.es/video/andalucia/directo/20250718114601000917.html"},"Almería 24h":{"u":["https://broadcast1.radioponiente.org/almeria24h_aac/index.m3u8"],"w":"https://www.almeria24htv.com"},"OndaCadiz":{"u":["https://ondacadiztv.es:30443/octv/directo_multi/playlist.m3u8","https://ondacadiztv.es:30443/octv/24h/playlist.m3u8"],"w":"https://ondacadiz.es/television-directo"},"TuyaLaJanda":{"u":["https://nimble.tuyapro.es/app/tv/playlist.m3u8"],"w":"https://tuyatv.com"},"OndaAlgeciras":{"u":["https://cloudtv.provideo.es/live/algecirastv-livestream.m3u8"],"w":"https://ondaalgecirastv.com/en-directo/"},"PTV Malaga":{"u":["https://streamer.zapitv.com/PTV-malaga/index.m3u8"],"w":"https://ptvtelecom.com/canales/malaga.html"},"HuelvaTV":{"u":[],"w":"https://alacarta.huelvatv.com/directo/"},"Teleonuba":{"u":["https://5f71743aa95e4.streamlock.net:1936/Teleonuba/endirecto/playlist.m3u8"],"w":"https://www.teleonuba.es/en-directo/"},"CanalCosta":{"u":["https://5f71743aa95e4.streamlock.net:1936/CanalcostaTV/endirecto/playlist.m3u8"],"w":"https://www.canalcostatv.es"},"Condavision":{"u":["https://5f71743aa95e4.streamlock.net:1936/Condavision/endirecto/playlist.m3u8"],"w":"https://www.condavision.es"},"InterAlmeria":{"u":["https://interalmeria.tv/directo/live.m3u8"],"w":"https://www.interalmeria.tv/directo/"},"PTV Linares":{"u":["https://streamer.zapitv.com/ptv-linarez/index.m3u8"],"w":"https://www.ptvtelecom.com/canales/linares.html"},"PTV Sevilla":{"u":["https://streamer.zapitv.com/PTV_sevilla/index.m3u8"],"w":"https://ptvtelecom.com/canales/sevilla.html"},"SalTV":{"u":["https://nimble.tuyapro.es/saltv/tv/playlist.m3u8"],"w":"https://www.saltv.es/endirecto/"},"9LaLoma":{"u":["https://9laloma.tv/live.m3u8"],"w":"https://9laloma.tv/directo/"},"PTV Granada":{"u":["https://streamer.zapitv.com/PTV-granada/index.m3u8"],"w":"https://ptvtelecom.com/canales/granada.html"},"PTV Cordoba":{"u":["https://streamer.zapitv.com/PTV_CORDOBA/index.m3u8"],"w":"https://ptvtelecom.com/canales/cordoba.html"},"DiezTV Andujar":{"u":["https://streamtv2.elitecomunicacion.cloud:3305/live/10tvandujarlive.m3u8"],"w":"https://dieztv.es/dieztv-andujar-directo/"},"DiezTV LasVillas":{"u":["https://streaming.cloud.innovasur.es/mmj2/index.m3u8"],"w":"https://dieztv.es/dieztv-lasvillas-directo/"},"DiezTV Ubeda":{"u":["https://streaming.cloud.innovasur.es/mmj/index.m3u8"],"w":"https://dieztv.es/dieztv-ubeda-directo/"},"Aragón TV":{"u":[],"w":"https://www.aragonplay.es/watch/live/69934178aea15ae34fa39ad0"},"Aragón Noticias":{"u":[],"w":"https://www.aragonplay.es/watch/live/69f8215ba762c9b1ab324ac8"},"Canarias":{"u":["https://d1oyt3v08gcy18.cloudfront.net/index-events.m3u8","https://rtvclive.flumotion.cloud/rtvc1live/smil:channel1PRG.smil/playlist.m3u8"],"w":"https://www.canariasplay.es/videos/314784-rtvc-en-directo"},"La1 CAN":{"u":["https://rtvelivestream.rtve.es/rtvesec/can/la1_can_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-canarias/"},"La2 CAN":{"u":["https://rtvelivestream.rtve.es/rtvesec/can/la2_can_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-canarias/la-2-can/"},"24H CAN":{"u":["https://ztnr.rtve.es/ztnr/5473142.m3u8","https://rtvelivestream.rtve.es/rtvesec/can/24h_can_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-canarias/24-h-can/"},"Canal4 Tenerife":{"u":["https://videoserver.tmcreativos.com:19360/hkbpjryheu/hkbpjryheu.m3u8"],"w":"https://www.canal4tenerife.tv/directo/"},"MirameTV":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=13696&live=1"],"w":"https://mirametv.com"},"AtlánticoTV":{"u":["https://live.atlanticotelevision.com/hls/hi/index.m3u8"],"w":"https://www.atlanticotelevision.com/en-vivo-tv/"},"PopularTV S":{"u":["https://limited12.todostreaming.es/live/ptvcantabria-livestream.m3u8"],"w":"https://populartvcantabria.com/en-directo/"},"CMM":{"u":[],"w":"https://www.cmmplay.es/live/469/Television"},"Vision6":{"u":[],"w":"https://www.visionseis.tv/tv-online-vision-seis/"},"Imas":{"u":["https://secure3.todostreaming.es/live/imastv-livestream.m3u8"],"w":"https://imastv.es/directo-tv/"},"La7":{"u":[],"w":"https://www.cyltvplay.es/player/d3badef6-d229-4a27-9609-03df3d17ca3/la7/la7"},"La8CYL":{"u":[],"w":"https://www.cyltvplay.es/player/8ff2818d-60f4-43dd-a76f-7e43644e51d/la8av/la-8-avila"},"La8CYL Burgos":{"u":[],"w":"https://www.cyltvplay.es/player/f6b3c206-798e-4ef9-aad7-beb4c0369b0/la8bu/la-8-burgos"},"La8CYL Valla":{"u":[],"w":"https://www.cyltvplay.es/player/b2970950-0f6d-434f-a0ee-4159a270bf7/la8va/la-8-valladolid"},"TV3":{"u":["https://directes3-tv-cat.3catdirectes.cat/live-content/tv3-hls/master.m3u8","https://directes-tv-int-dev.3catdirectes.cat/live-content/tv3-uhd-cmaf/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/tv3/"},"C33":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/c33-super3-hls/master.m3u8","https://directes-tv-cat.3catdirectes.cat/live-origin/c33-super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-content/c33-super3-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/c33-super3-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/33/"},"La1 CAT":{"u":["https://rtvelivestream.rtve.es/rtvesec/cat/la1_cat_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-catalunya/"},"La2 CAT":{"u":["https://rtvelivestream.rtve.es/rtvesec/cat/la2_cat_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-catalunya/la-2-cat/"},"24H CAT":{"u":["https://ztnr.rtve.es/ztnr/4952053.m3u8","https://rtvelivestream.rtve.es/rtvesec/cat/24h_cat_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-catalunya/24h-cat/"},"RNE Radio4":{"u":["https://ztnr.rtve.es/ztnr/6982935.m3u8","https://rtvelivestream.rtve.es/rtvesec/rne/rne_r4_cam_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/radio-4-webcam/79888/"},"BonDiaTV CAT":{"u":["https://directes-tv-cat.3catdirectes.cat/live-content/bondia-hls/master.m3u8","https://directes-tv-int.3catdirectes.cat/live-content/bondia-hls/master.m3u8"],"w":"https://www.3cat.cat/bondiatv/"},"BTV":{"u":["https://cdnapisec.kaltura.com/p/2346171/sp/234617100/playManifest/entryId/1_vfibi2fe/protocol/https/format/applehttp/a.m3u8?referrer=aHR0cHM6Ly9iZXRldmUuY2F0"],"w":"https://beteve.cat/en-directe/"},"Xarxa Canal Terres Ebre":{"u":[],"w":"https://canalte.cat/en-directe/"},"Xarxa El 9 TV":{"u":[],"w":"https://el9nou.cat/el9tv/"},"Xarxa Canal21 Ebre":{"u":[],"w":"https://www.canal21ebre.com/inici/en-directe/"},"Xarxa Canal Reus TV":{"u":["https://ingest2-video.streaming-pro.com/creus/stream/playlist.m3u8"],"w":"https://canalreus.cat/directe/"},"Xarxa EmpordaTV":{"u":["https://video3.lhdserver.es/empordatv2/live.m3u8"],"w":"https://www.empordadigital.cat/directe/"},"Xarxa Canal Terrassa":{"u":["https://ingest2-video.streaming-pro.com/canalterrassa/stream/playlist.m3u8"],"w":"https://canalterrassa.cat/directe/"},"Xarxa TAC12":{"u":["https://ingest3-video.streaming-pro.com/tac12_ABR/stream/playlist.m3u8"],"w":"https://www.tac12.tv/en-directe"},"Xarxa TVMataro":{"u":[],"w":"https://www.tvmataro.cat/sp/programacio"},"Xarxa LleidaTV":{"u":["https://liveingesta318.cdnmedia.tv/lleidatvlive/smil:live.smil/playlist.m3u8?DVR","https://liveingesta118.cdnmedia.tv/lleidatvlive/smil:lleidatvocasional.smil/playlist.m3u8?DVR"],"w":"https://ott.lleidatv.cat/ca/pl/6"},"Xarxa Canal Blau":{"u":[],"w":"https://canalblau.tv"},"Xarxa TV Costa Brava":{"u":["https://liveingesta318.cdnmedia.tv/costabravatvlive/smil:live.smil/playlist.m3u8"],"w":"https://www.tvcostabrava.com/canals-online"},"Xarxa Olot TV":{"u":[],"w":"https://laxarxames.cat/player/8042"},"Xarxa Televisio Hospitalet":{"u":["https://liveingesta318.cdnmedia.tv/tvhospitaletlive/smil:tvhospitalet.smil/playlist.m3u8?DVR"],"w":"https://lhdigital.cat/en-directe/"},"Xarxa Cugat Media":{"u":[],"w":"https://www.cugat.cat/tv-directe/"},"Xarxa Penedes TV":{"u":["https://liveingesta318.cdnmedia.tv/rtvvilafrancalive/smil:live.smil/playlist.m3u8?DVR"],"w":"https://www.rtvvilafranca.cat/penedes-televisio-en-directe/"},"Xarxa Canal Taronja Central":{"u":["https://ingest1-video.streaming-pro.com/canaltaronja/central/playlist.m3u8"],"w":"https://www.central.canaltaronja.cat"},"Xarxa TV Bergueda":{"u":[],"w":"https://tvbergueda.cat/en-directe"},"Xarxa Canal Taronja Anoia":{"u":["https://ingest1-video.streaming-pro.com/canaltaronja/anoia/playlist.m3u8"],"w":"https://www.anoia.canaltaronja.cat"},"Xarxa VOTV":{"u":["https://ingest2-video.streaming-pro.com/votv/streaming_web/playlist.m3u8"],"w":"https://votv.cat/votv-en-directe/"},"Xarxa Canal 10 Emporda":{"u":["https://ventdelnord.tv:8080/escala/directe.m3u8"],"w":"https://www.canal10.cat/endirecte"},"Xarxa Televisio BDN":{"u":["https://liveingesta318.cdnmedia.tv/badalonatvlive/smil:live.smil/playlist.m3u8?DVR"],"w":"https://www.bdncom.cat/ca"},"Xarxa TV Girona":{"u":[],"w":"https://laxarxames.cat/player/8044"},"Pirineus":{"u":[],"w":"https://www.pirineustv.cat"},"Xarxa Valles Visio":{"u":[],"w":"https://vallesvisio.cat/333281-2/"},"Xarxa TV Sabadell Valles":{"u":["https://ingest1-video.streaming-pro.com/canaltaronja/sabadell/playlist.m3u8"],"w":"https://www.sabadell.canaltaronja.cat/sabadell-valles/directe/"},"Xarxa Banyoles TV":{"u":[],"w":"https://www.laxarxames.cat/player/8029"},"Xarxa Televisio Ripolles":{"u":[],"w":"https://laxarxames.cat/player/8047"},"Xarxa ETV":{"u":["https://liveingesta318.cdnmedia.tv/tvetvlive/smil:rtmp01.smil/playlist.m3u8?DVR"],"w":"https://etv.cat/#directe"},"Telemadrid":{"u":[],"w":"https://www.tlmad.es/pages/live/telemadrid"},"LaOtra":{"u":[],"w":"https://www.tlmad.es/pages/live/laotra"},"CanalRed":{"u":[],"w":"https://canalred.tv"},"Distrito":{"u":["https://live.emitstream.com/hls/3mn7wpcv7hbmxmdzaxap/master.m3u8"],"w":"https://distritotv.es"},"EsTuTele":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=16818&live=1&avod=1&cb=[CACHEBUSTER]&site_page=https%3A%2F%2Ftdtchannels.com&site_name=tdtchannels&hls_marker=1&content_cat=IAB1&content_genre=Entertainment&content_id=Estutele&content_language=es&content_rating=TV-G&content_title=Estutele&coppa=0&ssai_enabled=1"],"w":"https://estutele.com"},"NaTV":{"u":[],"w":"https://www.navarratelevision.es/Directo"},"APUNT":{"u":[],"w":"https://www.apuntmedia.es/directe/directe-tv_136_1392524.html"},"7Televalencia":{"u":[],"w":"https://7televalencia.com/directo-7televalencia/"},"8M":{"u":["https://newscript.gestec-video.com/hls/8TVEVENTOS.m3u8"],"w":"https://laocho.tv/tv-en-directo/"},"TeleElx":{"u":["https://tvdirecto.teleelx.es/stream/teleelx.m3u8"],"w":"https://teleelx.es/directo/"},"Alacanti":{"u":["https://streaming01.gestec-video.com/hls/artequatreAlacanti.m3u8"],"w":"https://www.alacantitv.com/en-directo/"},"Informacion":{"u":[],"w":"https://www.informacion.es/videos/informaciontv/"},"Elche7":{"u":["https://elche7tv.gestec-video.com/hls/canal2.m3u8"],"w":"https://elche7tv.es/tv-en-directo/"},"Levante":{"u":[],"w":"https://www.levante-emv.com/videos/levante-tv"},"Punt3":{"u":["https://bit.controlstreams.com:5443/LiveApp/streams/punt3.m3u8"],"w":"https://www.punt3.es/Directo/"},"Extremadura":{"u":["https://d2ymuyhevki1a1.cloudfront.net/wct-ddd2992e-86fc-4611-a491-7f392259e9ba/continuous/9be76611-d2cd-474d-bf19-ef702ba31b02/index.m3u8"],"w":"https://www.canalextremadura.app/videos/182630-canal-video-24h"},"TVGAL":{"u":["https://crtvg-europa.flumotion.cloud/playlist_dvr.m3u8"],"w":"https://www.agalega.gal/videos/76475-tvg"},"TVG2":{"u":["https://crtvg-tvg2.flumotion.cloud/playlist_dvr.m3u8"],"w":"https://www.agalega.gal/videos/77550-tv-g2"},"TeleVigo":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?cb=[CACHEBUSTER]&network_id=16113&live=1&avod=0&hls_marker=1&position=preroll&pod_duration=120&app_bundle=com.streamingconnect.viva&app_domain=mirametv.live&app_category=linear_tv&ssai_enabled=1&content_cat=IAB1&content_channel=televigo&content_genre=tv_broadcaster&content_network=streamingconnect&content_rating=TV-G&us_privacy=[US_PRIVACY]&gdpr=[GDPR]&ifa_type=[IFA_TYPE]&min_ad_duration=6&max_ad_duration=120&content_id=[CONTENT_ID]"],"w":"https://www.televigo.com"},"IB3":{"u":[],"w":"https://ib3.org/directe"},"7Rioja":{"u":[],"w":"https://www.7rioja.tv/Directo"},"MelillaTV":{"u":[],"w":"https://tvmelilla.es/directo.php"},"ETB1":{"u":["https://cdn1.etbon.eus/etb1/index.m3u8"],"w":"https://etbon.eus/ch/etb-1"},"ETB2":{"u":["https://cdn1.etbon.eus/etb2/index.m3u8"],"w":"https://etbon.eus/ch/etb-2"},"ETB1ON":{"u":["https://cdn1.etbon.eus/etb1on/index.m3u8"],"w":"https://etbon.eus/ch/etb-1on"},"ETB2ON":{"u":["https://cdn1.etbon.eus/etb2on/index.m3u8"],"w":"https://etbon.eus/ch/etb-2on"},"ETBON Oca1":{"u":["https://cdn1.etbon.eus/oc1/index.m3u8"],"w":"https://etbon.eus/ch/oca-1"},"ETBON Conquistador":{"u":[],"w":"https://www.etbon.eus/ch/el-conquistador"},"ETBON HerriTxiki":{"u":[],"w":"https://etbon.eus/ch/herri-txiki-infernu-handi"},"ETBON VayaSemanita":{"u":[],"w":"https://www.etbon.eus/ch/vaya-semanita"},"ETBON Vascos mundo":{"u":[],"w":"https://etbon.eus/ch/finalak"},"TPA":{"u":[],"w":"https://www.rtpa.es/tpa-television"},"7RM":{"u":[],"w":"https://www.la7tv.es/video/a-la-carta/7tv-en-directo/20220810150726000939.html"},"PopularMU":{"u":["https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=12690&live=1"],"w":"https://populartvrm.com/directo"},"TVE INTER":{"u":["https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/tvei_eu_main_dvr_1080.m3u8","https://rtvelivestream.rtve.es/rtvesec/int/tvei_eu_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/tve-internacional-europa/"},"TVE STAR":{"u":["https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/star_main_dvr_1080.m3u8","https://rtvelivestream.rtve.es/rtvesec/int/star_main_dvr.m3u8"],"w":"https://www.rtve.es/play/videos/directo/play-plus-europa/star-hd/"},"TVC":{"u":["https://directes-tv-es.3catdirectes.cat/live-content/tvc-hls/master.m3u8","https://directes-tv-es.3catdirectes.cat/live-origin/tvc-hls/master.m3u8","https://directes3-tv-int.3catdirectes.cat/live-content/tvi-hls/master.m3u8"],"w":"https://www.3cat.cat/3cat/directes/tv3/"},"TeleMadridInt":{"u":[],"w":"https://www.tlmad.es/pages/live/internacional"},"ATVHD":{"u":["https://livesg1.rtva.hiway.media/11a6d6f4-ee13-47c7-9c27-7313cf5424e2/manifest.m3u8"],"w":"https://www.rtva.ad/en-directe/atv"},"CNNInt":{"u":[],"w":"https://cnnespanol.cnn.com"},"France24":{"u":[],"w":"https://www.france24.com/es/en-vivo"},"TV5Monde":{"u":["https://ott.tv5monde.com/Content/HLS/Live/channel(europe)/variant.m3u8"],"w":"https://europe.tv5monde.com/en/live"},"TeleSUR":{"u":["https://mblesmain01.telesur.ultrabase.net/mbliveMain/hd/playlist.m3u8"],"w":"https://www.telesurtv.net"},"Cubavision":{"u":["https://cdn.teveo.cu/live/video/A36pWmuWvZBQskuZ/ngrp:gppfydfzpSUn9Udy.stream/playlist.m3u8"],"w":"https://teveo.cu/live/video/AKDdWvMTYzfsfnNJ/embed?auto=true"},"CGTN":{"u":[],"w":"https://espanol.cgtn.com/en-directo"},"AlJQ":{"u":["https://live-hls-web-aje-gcp.thehlive.com/AJE/index.m3u8","https://live-hls-web-aja.getaj.net/AJA/index.m3u8"],"w":"https://www.aljazeera.com/live"},"Medi1":{"u":["https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist_dvr.m3u8","https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist_dvr.m3u8","https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-afrique_tm7tu45/playlist_dvr.m3u8"],"w":"https://medi1tv.com"},"RNE Radio3":{"u":["https://ztnr.rtve.es/ztnr/6982918.m3u8"],"w":"https://www.rtve.es/play/videos/directo/radio-3-webcam/53522/"},"SolMusica":{"u":[],"w":"https://amcchannels.es/sol-musica"},"Solidaria":{"u":["https://stream.visual777.com/hls/out_2000/index.m3u8","https://stream.visual777.com/hls/out_3071/index.m3u8","https://canadaremar2.todostreaming.es/live/bolivia-stream.m3u8"],"w":"https://www.solidariatv.com"},"Antena 3":{"u":[],"w":"https://www.atresplayer.com/directos/antena3/"},"laSexta":{"u":[],"w":"https://www.atresplayer.com/directos/lasexta/"},"Neox":{"u":[],"w":"https://www.atresplayer.com/directos/neox/"},"Nova":{"u":[],"w":"https://www.atresplayer.com/directos/nova/"},"Mega":{"u":[],"w":"https://www.atresplayer.com/directos/mega/"}};
 let favorites = JSON.parse(localStorage.getItem("favs") || "[]");
 let currentEvent = null;
 
@@ -456,9 +495,16 @@ function openSheet(ev, channel) {
   currentEvent = {ev, channel};
   document.querySelector("#overlay .sheet").style.setProperty("--sheet", tileInfo(channel)[1]);
   document.getElementById("sheet-live").hidden = !LIVE[channel];
+  const onlyWeb = LIVE[channel] && !LIVE[channel].u.length && !LIVE[channel].e;
+  document.getElementById("sheet-live").textContent = onlyWeb ? "Directo solo en la web oficial" : "Ver el canal en directo";
   document.getElementById("sheet-cal").hidden = ev.hi <= Date.now() / 1000;
   document.getElementById("s-art").innerHTML = img(ev, "bg") + img(ev, "cover");
   document.getElementById("s-title").textContent = ev.t;
+  const owner = CHANNELS.find(c => c.name === channel);
+  const next = owner?.events.find(x => x.hi >= ev.hf - 60 && x.hi > ev.hi);
+  document.getElementById("s-chan").innerHTML = `${tile2(channel)}<div><b>${channel}</b><br>${[GENRES[ev.g || ""] && ev.g ? GENRES[ev.g] : "", dur(ev.hf - ev.hi)].filter(Boolean).join(" · ")}</div>`
+    + (next ? `<p>Después, a las ${fmt(next.hi)}: ${next.t}</p>` : "");
+  document.getElementById("sheet-cal").textContent = reminded(channel, ev) ? "Quitar recordatorio" : "Añadir al calendario";
   document.getElementById("s-time").textContent = [fmt(ev.hi) + " – " + fmt(ev.hf), ev.y, score(ev)].filter(Boolean).join(" · ");
   const again = CHANNELS.flatMap(c => c.events.filter(x => x.t === ev.t && x.hf > nowSec() && !(c.name === channel && x.hi === ev.hi)).map(x => ({c: c.name, x})))
     .sort((a, b) => a.x.hi - b.x.hi).slice(0, 4);
@@ -469,16 +515,21 @@ function openSheet(ev, channel) {
   document.getElementById("overlay").classList.add("show");
 }
 document.getElementById("overlay").onclick = e => { if (e.target.id === "overlay") document.getElementById("overlay").classList.remove("show"); };
-document.getElementById("fav-btn").onclick = () => {
-  if (!currentEvent) return;
-  const {ev, channel} = currentEvent;
+function toggleFav(ev, channel) {
   const idx = favorites.findIndex(f => f.t === ev.t && f.ch === channel);
   if (idx >= 0) favorites.splice(idx, 1);
   else favorites.push({t: ev.t, ch: channel, hi: ev.hi, hf: ev.hf, d: ev.d});
   saveFavs();
-  document.getElementById("overlay").classList.remove("show");
   renderAll();
+}
+document.getElementById("fav-btn").onclick = () => {
+  if (!currentEvent) return;
+  document.getElementById("overlay").classList.remove("show");
+  toggleFav(currentEvent.ev, currentEvent.channel);
 };
+
+document.getElementById("sheet-x").onclick = () => document.getElementById("overlay").classList.remove("show");
+const dur = s => { const m = Math.round(s / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : ""); };
 
 let query = "";
 let genre = "";
@@ -515,7 +566,7 @@ function renderChannelList() {
   const on = visible();
   const off = CHANNELS.filter(ch => !ch.country && isHidden(ch)).sort((a, b) => a.name.localeCompare(b.name, "es"));
   const row = (ch, i) => `<div class="ch-row">
-    ${i === null || q ? "" : `<span class="drag" aria-hidden="true">≡</span>`}<label><input type="checkbox" data-name="${ch.name}" ${i === null ? "" : "checked"}>${ch.name}</label>
+    ${i === null || q ? "" : `<span class="drag" aria-hidden="true">≡</span>`}<label><input type="checkbox" data-name="${ch.name}" ${i === null ? "" : "checked"}>${tile2(ch.name)}${ch.name}</label>
     ${i === null || q ? "" : `<button data-move="-1" data-i="${i}" aria-label="Subir ${ch.name}" ${i === 0 ? "disabled" : ""}>▲</button>
     <button data-move="1" data-i="${i}" aria-label="Bajar ${ch.name}" ${i === on.length - 1 ? "disabled" : ""}>▼</button>`}
   </div>`;
@@ -526,7 +577,7 @@ function renderChannelList() {
 }
 const chOverlay = document.getElementById("ch-overlay");
 // Copia de ajustes: un código de texto para pasar canales y favoritos a otro dispositivo
-const CFG_JSON = ["favs", "channels", "uses"], CFG_TEXT = ["compact", "font", "theme"];
+const CFG_JSON = ["favs", "channels", "uses", "rem", "wfavs"], CFG_TEXT = ["compact", "font", "theme", "size", "order", "shop"];
 const clean = (k, v) => typeof v === "string" ? v.replace(/[<>"'&]/g, "") : v;
 const cfgText = document.getElementById("cfg-text"), cfgMsg = document.getElementById("cfg-msg");
 document.getElementById("cfg-copy").onclick = async () => {
@@ -543,7 +594,7 @@ document.getElementById("cfg-paste").onclick = () => {
     CFG_JSON.forEach(k => {
       if (!(k in data)) return;
       const v = JSON.parse(data[k], clean);
-      if (!v || typeof v !== "object" || (k === "favs") !== Array.isArray(v)) throw new Error(k);
+      if (!v || typeof v !== "object" || ["favs", "rem", "wfavs"].includes(k) !== Array.isArray(v)) throw new Error(k);
       next[k] = JSON.stringify(v);
     });
     CFG_TEXT.forEach(k => { if (/^[a-z0-9-]*$/.test(data[k] ?? "-!")) next[k] = data[k]; });
@@ -595,7 +646,7 @@ document.getElementById("ch-list").addEventListener("pointerdown", e => {
 });
 Object.entries(GENRES).forEach(([key, label]) => {
   const b = document.createElement("button");
-  b.textContent = label;
+  b.textContent = key === "FILM" ? "Películas ahora" : label;
   if (!key) b.className = "on";
   b.onclick = () => {
     genre = key;
@@ -609,6 +660,12 @@ const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "
 function ref(ch, ev) { return `data-c="${CHANNELS.indexOf(ch)}" data-e="${ch.events.indexOf(ev)}"`; }
 function matches(ch, ev) { return !genre || ev.g === genre; }
 document.getElementById("main").addEventListener("click", e => {
+  const s = e.target.closest("[data-star]");
+  if (s) {
+    const [c, i] = s.dataset.star.split(",");
+    toggleFav(CHANNELS[c].events[i], CHANNELS[c].name);
+    return;
+  }
   if (e.target.closest("[data-live]")) return;
   const el = e.target.closest("[data-c]") || (e.target.classList.contains("thumb") && e.target.parentNode.querySelector("[data-c]"));
   if (!el) return;
@@ -670,9 +727,9 @@ function availableDays() {
   return n;
 }
 function dayName(i) {
-  if (i < 2) return ["Hoy", "Mañana"][i];
-  const t = new Date(at(i, 12) * 1000).toLocaleDateString("es-ES", {weekday: "long"});
-  return t[0].toUpperCase() + t.slice(1);
+  const d = new Date(at(i, 12) * 1000);
+  const name = ["Hoy", "Mañana"][i] || d.toLocaleDateString("es-ES", {weekday: "long"});
+  return name[0].toUpperCase() + name.slice(1) + " " + d.getDate();
 }
 function renderDays() {
   const n = availableDays();
@@ -711,14 +768,24 @@ function tile(name) {
     : `<span class="tile" style="--c:${color}" aria-hidden="true">${label}${logo(name)}</span>`;
 }
 const bar = ev => `<div class="progress"><i style="width:${Math.min(100, Math.max(0, (nowSec() - ev.hi) / (ev.hf - ev.hi) * 100)).toFixed(1)}%"></i></div>`;
-const star = (ch, ev) => favorites.some(f => f.t === ev.t && f.ch === ch.name) ? '<span class="fav-mark" aria-label="Favorito">★</span>' : "";
+const isFav = (ch, ev) => favorites.some(f => f.t === ev.t && f.ch === ch);
+let reminders = [];
+try { reminders = JSON.parse(localStorage.getItem("rem")) || []; } catch (e) {}
+const reminded = (ch, ev) => reminders.some(r => r.ch === ch && r.hi === ev.hi);
+function saveReminders() {
+  reminders = reminders.filter(r => r.hi > nowSec() - 86400);
+  try { localStorage.setItem("rem", JSON.stringify(reminders)); } catch (e) {}
+}
+const star = (ch, ev) => (reminded(ch.name, ev) ? '<span class="rem-mark" aria-label="Con recordatorio">🔔</span>' : "")
+  + (isFav(ch.name, ev) ? '<span class="fav-mark" aria-label="Favorito">★</span>' : "");
+const starBtn = (ch, ev) => `<button type="button" class="star-btn" data-star="${CHANNELS.indexOf(ch)},${ch.events.indexOf(ev)}" aria-pressed="${isFav(ch.name, ev)}" aria-label="Favorito: ${safe(ev.t)}">${isFav(ch.name, ev) ? "★" : "☆"}</button>`;
 function item(ch, ev, meta) {
   return `<div class="item" style="--g:${GCOLOR[ev.g] || "transparent"}">${tile(ch.name)}<div class="info" ${ref(ch, ev)}>
-    <div class="title">${star(ch, ev)}${ev.t}</div><div class="meta">${meta}</div>${isNow(ev) ? bar(ev) : ""}</div>${img(ev, "thumb")}</div>`;
+    <div class="title">${star(ch, ev)}${ev.t}</div><div class="meta">${meta}</div>${isNow(ev) ? bar(ev) : ""}</div>${img(ev, "thumb")}${starBtn(ch, ev)}</div>`;
 }
 function group(ch, list) {
   return `<div class="group">${tile(ch.name)}<div class="lines"><h3>${ch.name}</h3>${list.map(ev => `<div class="line${isNow(ev) ? " now" : ""}" ${ref(ch, ev)}>
-    <time>${fmt(ev.hi)}</time><div class="info"><div class="title">${star(ch, ev)}${ev.t}</div>${ev.d ? `<div class="syn">${ev.d}</div>` : ""}${isNow(ev) ? bar(ev) : ""}</div></div>`).join("")}</div></div>`;
+    <time>${fmt(ev.hi)}</time><div class="info"><div class="title">${star(ch, ev)}${ev.t}</div>${ev.d ? `<div class="syn">${ev.d}</div>` : ""}${isNow(ev) ? bar(ev) : ""}</div>${starBtn(ch, ev)}</div>`).join("")}</div></div>`;
 }
 
 function renderNoche() {
@@ -728,7 +795,7 @@ function renderNoche() {
     const list = ch.events.filter(ev => ev.hf > from && ev.hi < to && matches(ch, ev)).slice(0, 3);
     if (list.length) html += group(ch, list);
   });
-  document.getElementById("noche").innerHTML = html || empty("Sin datos para esa noche");
+  document.getElementById("noche").innerHTML = `<div class="notice">Noche de ${dayName(day).replace(/^Hoy/, "hoy,").replace(/^Mañana/, "mañana,").toLowerCase()}</div>` + (html || empty("Sin datos para esa noche"));
 }
 
 function liveBtn(ch, label = "▶ Directo") {
@@ -738,6 +805,7 @@ function liveBtn(ch, label = "▶ Directo") {
 // Búsqueda en toda la guía: todos los canales y todos los días
 function renderResults() {
   const box = document.getElementById("results");
+  document.getElementById("search-clear").hidden = !document.getElementById("search").value;
   document.getElementById("main").classList.toggle("searching", !!query);
   if (!query) { qCh = qDay = ""; box.innerHTML = ""; return; }
   const found = [];
@@ -759,9 +827,19 @@ function renderResults() {
     <select id="q-day" aria-label="Día">${options(days, qDay, "Todos los días", v => new Date(v).toLocaleDateString("es-ES", {weekday: "short", day: "numeric"}))}</select></div>` : "";
   found.splice(0, found.length, ...found.filter(f => (!qCh || f.ch.name === qCh) && (!qDay || dayOf(f.ev) === qDay)));
   const max = 60;
+  // La misma emisión en varios canales (desconexiones regionales) sale una sola vez
+  const same = new Map();
+  found.forEach(f => {
+    const id = [f.ev.t, f.ev.hi, f.ev.hf].join("|");
+    if (same.has(id)) same.get(id).also.push(f.ch.name);
+    else same.set(id, {...f, also: []});
+  });
+  found.splice(0, found.length, ...same.values());
+  const times = ev => isNow(ev) ? "ahora, hasta las " + fmt(ev.hf) : when(ev.hi) + " a " + fmt(ev.hf);
   box.innerHTML = tools + (found.length
     ? `<div class="notice">${found.length} emisiones${found.length > max ? `, se muestran las ${max} primeras` : ""}</div>` +
-      found.slice(0, max).map(({ch, ev}) => item(ch, ev, ch.name + ", " + (isNow(ev) ? "ahora, hasta las " + fmt(ev.hf) : when(ev.hi)))).join("")
+      found.slice(0, max).map(({ch, ev, also}) => item(ch, ev, ch.name + ", " + times(ev) + (also.length ? ". También en " + also.join(", ") : ""))).join("")
+    : genre ? `<div class="empty">Sin resultados con el filtro ${GENRES[genre]}<br><button type="button" id="search-all">Buscar en todo</button></div>`
     : '<div class="empty">Sin resultados</div>');
 }
 let qCh = "", qDay = "";
@@ -774,7 +852,7 @@ document.getElementById("results").addEventListener("change", e => {
 
 // Cine: películas de hoy (por hora o por nota), estrenos y deporte de la semana en tus canales
 const score = ev => ev.n ? "Nota " + ev.n.toLocaleString("es-ES", {minimumFractionDigits: 1}) : "";
-const VIEWS = {hoy: "Hoy", nota: "Por nota", estrenos: "Estrenos", deporte: "Deporte"};
+const VIEWS = {hoy: "Hoy", nota: "Por nota", estrenos: "Estrenos", deporte: "Deporte semana"};
 let cineView = "hoy";
 function upcoming(test, unique) {
   const seen = new Set(), list = [];
@@ -800,7 +878,8 @@ function renderCine() {
       <div class="title">${star(ch, ev)}${ev.t}</div><div class="meta">${ch.name}, ${fmt(ev.hi)} a ${fmt(ev.hf)}${ev.n ? "<br>" + score(ev) : ""}</div></div>`; }).join("")}</div>`;
     none = "No quedan películas hoy en tus canales";
   }
-  document.getElementById("cine").innerHTML = chips + (body || `<div class="empty">${none}</div>`);
+  document.getElementById("cine").innerHTML = chips + (body || `<div class="empty">${none}</div>`)
+    + '<div class="notice">La nota (sobre 10) es la que publica la guía EPG_dobleM. Si un programa no la tiene, no se muestra.</div>';
 }
 document.getElementById("cine").addEventListener("click", e => {
   const b = e.target.closest("[data-cine]");
@@ -827,7 +906,14 @@ function addToCalendar(ev, channel) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-document.getElementById("sheet-cal").onclick = () => addToCalendar(currentEvent.ev, currentEvent.channel);
+document.getElementById("sheet-cal").onclick = () => {
+  const {ev, channel} = currentEvent;
+  if (reminded(channel, ev)) reminders = reminders.filter(r => !(r.ch === channel && r.hi === ev.hi));
+  else { addToCalendar(ev, channel); reminders.push({ch: channel, hi: ev.hi}); }
+  saveReminders();
+  document.getElementById("sheet-cal").textContent = reminded(channel, ev) ? "Quitar recordatorio" : "Añadir al calendario";
+  renderAll();
+};
 
 const left = ev => {
   const m = Math.max(1, Math.round((ev.hf - nowSec()) / 60));
@@ -938,7 +1024,8 @@ function favAlert() {
 }
 function renderAhora() {
   let html = "";
-  byUse(visible()).forEach(ch => {
+  const endOf = ch => ch.events.find(isNow)?.hf || Infinity;
+  (byEnd ? [...visible()].sort((a, b) => endOf(a) - endOf(b)) : byUse(visible())).forEach(ch => {
     const now = ch.events.find(isNow);
     if (now && matches(ch, now)) html += item(ch, now, compact ? `${ch.name} · ${fmt(now.hf)}` : `${ch.name}, hasta las ${fmt(now.hf)} · quedan ${left(now)}`);
   });
@@ -1052,21 +1139,32 @@ document.getElementById("favoritos").addEventListener("click", e => {
 
 // Mundo en directo: canales en abierto de otros países, sin programación
 let world = [], region = "";
+let wfavs = [];
+try { wfavs = JSON.parse(localStorage.getItem("wfavs")) || []; } catch (e) {}
 const worldList = () => world.filter(w => !region || w.region === region);
 const safe = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function renderWorld() {
   const regions = [...new Set(world.map(w => w.region))];
-  const card = w => { const [label, color] = tileInfo(w.name); return `<button type="button" class="station" style="--c:${color}" data-live="${safe(w.name)}">
-    <span class="big" aria-hidden="true">${safe(label)}</span>${w.l ? `<img src="${safe(w.l)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}${safe(w.name)}</button>`; };
+  const card = w => { const [label, color] = tileInfo(w.name), on = wfavs.includes(w.name); return `<div class="station-box"><button type="button" class="station" style="--c:${color}" data-live="${safe(w.name)}">
+    <span class="big" aria-hidden="true">${safe(label)}</span>${w.l ? `<img src="${safe(w.l)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}${safe(w.name)}</button>
+    <button type="button" class="station-star" data-wfav="${safe(w.name)}" aria-pressed="${on}" aria-label="Favorito: ${safe(w.name)}">${on ? "★" : "☆"}</button></div>`; };
+  const section = (title, list) => list.length ? `<h2 class="region-title">${title}</h2><div class="world">${list.map(card).join("")}</div>` : "";
   document.getElementById("ahora").innerHTML = !world.length ? empty("Cargando canales…")
     : `<div class="regions">${["", ...regions].map(r => `<button type="button" data-region="${r}" class="${r === region ? "on" : ""}">${r || "Todos"}</button>`).join("")}</div>`
-      + regions.filter(r => !region || r === region).map(r => `<h2 class="region-title">${r}</h2><div class="world">${world.filter(w => w.region === r).map(card).join("")}</div>`).join("");
+      + (region ? "" : section("★ Favoritos", world.filter(w => wfavs.includes(w.name))))
+      + regions.filter(r => !region || r === region).map(r => section(r, world.filter(w => w.region === r))).join("");
   for (const id of ["siguiente", "parrilla", "noche", "cine"]) document.getElementById(id).innerHTML = empty("Estos canales se ven en directo, pero no publican su programación.");
   markDot();
 }
 document.getElementById("ahora").addEventListener("click", e => {
   const b = e.target.closest("[data-region]");
   if (b) { region = b.dataset.region; renderWorld(); }
+  const f = e.target.closest("[data-wfav]");
+  if (!f) return;
+  const name = f.dataset.wfav;
+  wfavs = wfavs.includes(name) ? wfavs.filter(n => n !== name) : [...wfavs, name];
+  try { localStorage.setItem("wfavs", JSON.stringify(wfavs)); } catch (err) {}
+  renderWorld();
 });
 async function loadWorld() {
   try {
@@ -1116,13 +1214,29 @@ document.getElementById("search").oninput = e => {
   document.getElementById("main").scrollLeft = 0;
 };
 
+document.getElementById("search-clear").onclick = () => {
+  const input = document.getElementById("search");
+  input.value = "";
+  input.oninput({target: input});
+  input.focus();
+};
+document.getElementById("results").addEventListener("click", e => {
+  if (e.target.id !== "search-all") return;
+  document.querySelector("#filters button:not(#view-btn)").click();
+  renderResults();
+});
+
+let byEnd = false, noShop = false;
+try { byEnd = localStorage.getItem("order") === "end"; noShop = localStorage.getItem("shop") === "hide"; } catch (e) {}
+
 // La guía se publica junto a la página y se renueva sola
 function applyGuide(guide) {
   guide.forEach(g => {
     if (g.logo) LOGOS[g.name] = g.logo;
     const ch = CHANNELS.find(c => c.name === g.name);
-    if (ch) ch.events = g.events;
-    else CHANNELS.push({name: g.name, extra: 1, country: g.country, events: g.events});
+    const events = noShop ? g.events.filter(e => !/teletienda|televenta|tienda en casa/i.test(e.t)) : g.events;
+    if (ch) ch.events = events;
+    else CHANNELS.push({name: g.name, extra: 1, country: g.country, events});
   });
 }
 async function loadGuide() {
@@ -1146,6 +1260,7 @@ const worldBtn = document.getElementById("world-btn");
 function setCountry(value) {
   country = value;
   worldBtn.setAttribute("aria-pressed", value === "mundo");
+  document.body.classList.toggle("mundo-on", value === "mundo");
   genre = "";
   document.querySelectorAll("#filters button:not(#manage,#view-btn)").forEach((b, i) => {
     b.classList.toggle("on", i === 0);
@@ -1155,10 +1270,11 @@ function setCountry(value) {
   try { localStorage.setItem("country", value); } catch (e) {}
 }
 worldBtn.onclick = () => {
-  setCountry(country ? "" : "mundo");
+  const next = country ? "" : "mundo";
+  document.querySelector('nav button[data-tab="ahora"]').click();
+  setCountry(next);
   day = 0;
   renderAll();
-  document.querySelector('nav button[data-tab="ahora"]').click();
 };
 
 loadWorld();
@@ -1236,6 +1352,8 @@ function openLive(name) {
   web.hidden = !info.w;
   if (info.w) web.href = info.w;
   document.getElementById("player-title").textContent = name;
+  const playing_ev = CHANNELS.find(c => c.name === name)?.events.find(isNow);
+  document.getElementById("player-now").innerHTML = playing_ev ? `${playing_ev.t} · quedan ${left(playing_ev)}` : "";
   dropFrame();
   stopVideo();
   video.hidden = !info.u.length;
@@ -1364,7 +1482,7 @@ function zinfo(ch) {
     <div class="track"><i style="width:${Math.min(100, (nowSec() - ev.hi) / (ev.hf - ev.hi) * 100).toFixed(1)}%"></i></div>
     ${next ? `<div class="next">Después, ${next.t}</div>` : ""}`;
 }
-const tile2 = name => { const [label, color] = tileInfo(name); return `<span class="tile" style="--c:${color}" aria-hidden="true">${label}</span>`; };
+const tile2 = name => { const [label, color] = tileInfo(name); return `<span class="tile" style="--c:${color}" aria-hidden="true">${label}${logo(name)}</span>`; };
 function openZap() {
   zlist = country === "mundo" ? worldList().map(w => ({...w, world: 1, events: []}))
     : visible().filter(ch => { const ev = ch.events.find(isNow); return ev && matches(ch, ev); });
@@ -1479,6 +1597,7 @@ const themeBtn = document.getElementById("theme");
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   themeBtn.textContent = t === "dark" ? "☀" : "☾";
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#101c33" : "#ffffff";
   themeBtn.setAttribute("aria-label", t === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
 }
 setTheme(document.documentElement.dataset.theme);
@@ -1581,7 +1700,7 @@ mainBox.addEventListener("pointerdown", e => {
   stopPress();
   pressed = false;
   const el = e.target.closest("[data-c]");
-  if (!el || e.target.closest("[data-live]")) return;
+  if (!el || e.target.closest("[data-live], [data-star]")) return;
   const channel = CHANNELS[el.dataset.c], ev = channel?.events[el.dataset.e];
   if (!ev) return;
   pressAt = [e.clientX, e.clientY];
@@ -1591,6 +1710,7 @@ mainBox.addEventListener("pointerdown", e => {
     document.getElementById("q-title").textContent = ev.t;
     document.getElementById("q-fav").textContent = favorites.some(f => f.t === ev.t && f.ch === channel.name) ? "Quitar de favoritos" : "Añadir a favoritos";
     document.getElementById("q-cal").hidden = ev.hi <= Date.now() / 1000;
+    document.getElementById("q-cal").textContent = reminded(channel.name, ev) ? "Quitar recordatorio" : "Avisarme (añadir al calendario)";
     quick.classList.add("show");
     navigator.vibrate?.(20);
   }, 550);
@@ -1622,6 +1742,47 @@ quick.onclick = e => { if (e.target === quick) quick.classList.remove("show"); }
   const end = () => { if (y0 !== null && dy > 90) o.classList.remove("show"); box.style.transform = ""; y0 = null; };
   box.addEventListener("touchend", end);
   box.addEventListener("touchcancel", end);
+});
+
+// Cualquier pestaña saca de "Directos del mundo"
+document.body.classList.toggle("mundo-on", country === "mundo");
+document.querySelectorAll("nav button[data-tab]").forEach(b => b.addEventListener("click", () => {
+  if (!country) return;
+  setCountry("");
+  day = 0;
+  renderAll();
+}));
+
+// Orden de "Ahora" y teletienda
+const orderBtn = document.getElementById("order-btn"), shopBtn = document.getElementById("shop-btn");
+const optStyle = document.head.appendChild(document.createElement("style"));
+function labelOptions() {
+  const order = "Ahora: " + (byEnd ? "termina antes" : "por canal"), shop = "Teletienda: " + (noShop ? "oculta" : "visible");
+  optStyle.textContent = `#order-btn::after { content:"${order}"; } #shop-btn::after { content:"${shop}"; }`;
+  orderBtn.setAttribute("aria-label", order);
+  shopBtn.setAttribute("aria-label", shop);
+}
+orderBtn.onclick = e => {
+  e.stopPropagation();
+  byEnd = !byEnd;
+  try { localStorage.setItem("order", byEnd ? "end" : ""); } catch (err) {}
+  labelOptions();
+  renderAll();
+};
+shopBtn.onclick = e => {
+  e.stopPropagation();
+  noShop = !noShop;
+  try { localStorage.setItem("shop", noShop ? "hide" : ""); } catch (err) {}
+  labelOptions();
+  loadGuide().then(loadWorld);
+};
+labelOptions();
+
+// Escape cierra lo que esté abierto
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (document.getElementById("player").classList.contains("show")) return document.getElementById("player-close").click();
+  document.querySelectorAll(".overlay.show:not(#zap)").forEach(o => o.classList.remove("show"));
 });
 </script>
 </body>

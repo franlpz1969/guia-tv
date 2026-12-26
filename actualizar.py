@@ -132,6 +132,46 @@ def annotate(guide, root):
             event.update(known.get(title_key(event["t"]), {}))
 
 
+# Canales que TDTChannels no trae: su programación sale entera de la segunda fuente
+ATRESMEDIA = ("Antena 3", "laSexta", "Neox", "Nova", "Mega")
+
+
+def add_missing(guide, root, now):
+    """Crea los canales de Atresmedia que falten con lo que emiten ahora y en los próximos días."""
+    have = {key(c["name"]) for c in guide}
+    for name in ATRESMEDIA:
+        if key(name) in have:
+            continue
+        events, end = [], 0
+        programmes = [p for p in root.iter("programme") if p.get("channel") == AMPLIAR[key(name)]]
+        for p in sorted(programmes, key=lambda p: p.get("start")):
+            start, stop = times(p)
+            if stop <= max(end, now - 6 * 3600) or start > now + 8 * 86400:
+                continue
+            events.append(to_event(p, max(start, end), stop, 600))
+            end = stop
+        if events:
+            guide.append({"name": name, "events": events})
+
+
+def times(p):
+    return [int(datetime.strptime(p.get(a), "%Y%m%d%H%M%S %z").timestamp()) for a in ("start", "stop")]
+
+
+def to_event(p, start, stop, limit):
+    desc = plain_text(p.findtext("desc"))
+    if len(desc) > limit:
+        desc = desc[:limit].rstrip() + "…"
+    category = (p.findtext("category") or "").lower()
+    event = {"hi": start, "hf": stop, "t": plain_text(p.findtext("title")), "d": desc,
+             "g": next((g for word, g in GENEROS if category.startswith(word)), None)}
+    icon = p.find("icon")
+    image = cover(icon.get("src")) if icon is not None else None
+    if image:
+        event["c"] = image
+    return event
+
+
 def extend(guide, root, now):
     """Añade a cada canal los programas posteriores al último de la fuente principal."""
     wanted = {}
@@ -148,20 +188,10 @@ def extend(guide, root, now):
         for channel in wanted[source_id]:
             end = max(e["hf"] for e in channel["events"])
             for p in sorted(programmes, key=lambda p: p.get("start")):
-                start, stop = (int(datetime.strptime(p.get(a), "%Y%m%d%H%M%S %z").timestamp())
-                               for a in ("start", "stop"))
+                start, stop = times(p)
                 if start < end - 600 or stop <= max(end, now) or start > now + 8 * 86400:
                     continue
-                desc = plain_text(p.findtext("desc"))
-                if len(desc) > 160:
-                    desc = desc[:160].rstrip() + "…"
-                category = (p.findtext("category") or "").lower()
-                event = {"hi": max(start, end), "hf": stop, "t": plain_text(p.findtext("title")), "d": desc,
-                         "g": next((g for word, g in GENEROS if category.startswith(word)), None)}
-                icon = p.find("icon")
-                image = cover(icon.get("src")) if icon is not None else None
-                if image:
-                    event["c"] = image
+                event = to_event(p, max(start, end), stop, 160)
                 channel["events"].append(event)
                 end = stop
                 added += 1
@@ -184,6 +214,7 @@ def main():
         request = urllib.request.Request(EXTRA_URL, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(request, timeout=90) as response:
             root = ET.fromstring(gzip.decompress(response.read()))
+        add_missing(guide, root, time.time())
         print(extend(guide, root, time.time()), "programas añadidos para los días siguientes")
         annotate(guide, root)
         add_logos(guide, root)
