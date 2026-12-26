@@ -103,6 +103,14 @@ def title_key(title):
     return key(re.sub(r"\s+T\d+\b.*", "", title))
 
 
+def add_logos(guide, root):
+    icons = {c.get("id"): c.find("icon").get("src") for c in root.findall("channel") if c.find("icon") is not None}
+    for channel in guide:
+        url = icons.get(AMPLIAR.get(key(channel["name"])), "")
+        if re.fullmatch(r"https://[^\s\"'<>]+", url):
+            channel["logo"] = url
+
+
 def annotate(guide, root):
     """Añade nota (n) y año (y) a los programas cuyo título aparece en la segunda fuente."""
     known = {}
@@ -175,6 +183,7 @@ def main():
             root = ET.fromstring(gzip.decompress(response.read()))
         print(extend(guide, root, time.time()), "programas añadidos para los días siguientes")
         annotate(guide, root)
+        add_logos(guide, root)
     except Exception as error:
         print("No se ha podido ampliar la guía:", error)
     with open("guia.json", "w", encoding="utf-8") as f:
