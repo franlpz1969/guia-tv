@@ -99,6 +99,28 @@ def plain_text(text):
     return clean(" ".join(text.split()).lstrip("· "))
 
 
+def title_key(title):
+    return key(re.sub(r"\s+T\d+\b.*", "", title))
+
+
+def annotate(guide, root):
+    """Añade nota (n) y año (y) a los programas cuyo título aparece en la segunda fuente."""
+    known = {}
+    for p in root.iter("programme"):
+        rating = re.match(r"(\d+(?:\.\d+)?)/10", p.findtext("star-rating/value") or "")
+        year = re.search(r"cadetblue\](\d{4})\[", p.findtext("sub-title") or "")
+        info = {}
+        if rating and float(rating[1]) > 0:
+            info["n"] = float(rating[1])
+        if year:
+            info["y"] = int(year[1])
+        if info:
+            known.setdefault(title_key(plain_text(p.findtext("title"))), {}).update(info)
+    for channel in guide:
+        for event in channel["events"]:
+            event.update(known.get(title_key(event["t"]), {}))
+
+
 def extend(guide, root, now):
     """Añade a cada canal los programas posteriores al último de la fuente principal."""
     wanted = {}
@@ -152,6 +174,7 @@ def main():
         with urllib.request.urlopen(request, timeout=90) as response:
             root = ET.fromstring(gzip.decompress(response.read()))
         print(extend(guide, root, time.time()), "programas añadidos para los días siguientes")
+        annotate(guide, root)
     except Exception as error:
         print("No se ha podido ampliar la guía:", error)
     with open("guia.json", "w", encoding="utf-8") as f:

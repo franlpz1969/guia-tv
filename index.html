@@ -338,6 +338,10 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
   <div class="sheet">
     <h2>Mis canales</h2>
     <input type="search" id="ch-search" placeholder="Buscar canal..."><div id="ch-list"></div>
+    <button class="fav-btn secondary" id="cfg-copy" type="button">Copiar mis ajustes</button>
+    <button class="fav-btn secondary" id="cfg-paste" type="button">Pegar ajustes de otro dispositivo</button>
+    <textarea id="cfg-text" rows="3" hidden aria-label="Código de ajustes" placeholder="Pega aquí el código y vuelve a pulsar el botón" style="width:100%"></textarea>
+    <div id="cfg-msg" role="status"></div>
     <button class="fav-btn" id="ch-done">Hecho</button>
   </div>
 </div>
@@ -383,6 +387,7 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
     <div class="sheet-art"><span id="s-art"></span><div><h2 id="s-title"></h2>
     <div class="time" id="s-time"></div></div></div>
     <div class="desc" id="s-desc"></div>
+    <div class="desc" id="s-more"></div>
     <button class="fav-btn" id="fav-btn">Añadir a favoritos</button>
     <button class="fav-btn secondary" id="sheet-live">Ver el canal en directo</button>
     <button class="fav-btn secondary" id="sheet-cal">Añadir al calendario</button>
@@ -413,7 +418,10 @@ function openSheet(ev, channel) {
   document.getElementById("sheet-cal").hidden = ev.hi <= Date.now() / 1000;
   document.getElementById("s-art").innerHTML = img(ev, "bg") + img(ev, "cover");
   document.getElementById("s-title").textContent = ev.t;
-  document.getElementById("s-time").textContent = fmt(ev.hi) + " – " + fmt(ev.hf);
+  document.getElementById("s-time").textContent = [fmt(ev.hi) + " – " + fmt(ev.hf), ev.y, score(ev)].filter(Boolean).join(" · ");
+  const again = CHANNELS.flatMap(c => c.events.filter(x => x.t === ev.t && x.hf > nowSec() && !(c.name === channel && x.hi === ev.hi)).map(x => ({c: c.name, x})))
+    .sort((a, b) => a.x.hi - b.x.hi).slice(0, 4);
+  document.getElementById("s-more").innerHTML = again.length ? "<b>También se emite</b><br>" + again.map(({c, x}) => `${when(x.hi)} en ${c}`).join("<br>") : "";
   document.getElementById("s-desc").textContent = ev.d || "Sin descripción.";
   const isFav = favorites.some(f => f.t === ev.t && f.ch === channel);
   document.getElementById("fav-btn").textContent = isFav ? "Quitar de favoritos" : "Añadir a favoritos";
@@ -476,6 +484,33 @@ function renderChannelList() {
     `<div class="ch-sep">Más canales</div>` + off.filter(hit).map(ch => row(ch, null)).join("");
 }
 const chOverlay = document.getElementById("ch-overlay");
+// Copia de ajustes: un código de texto para pasar canales y favoritos a otro dispositivo
+const CFG_JSON = ["favs", "channels", "uses"], CFG_TEXT = ["compact", "font", "theme"];
+const clean = (k, v) => typeof v === "string" ? v.replace(/[<>"'&]/g, "") : v;
+const cfgText = document.getElementById("cfg-text"), cfgMsg = document.getElementById("cfg-msg");
+document.getElementById("cfg-copy").onclick = async () => {
+  const data = {};
+  [...CFG_JSON, ...CFG_TEXT].forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+  const code = JSON.stringify(data);
+  try { await navigator.clipboard.writeText(code); cfgMsg.textContent = "Copiado. Pégalo en el otro dispositivo."; }
+  catch (e) { cfgText.hidden = false; cfgText.value = code; cfgText.select(); cfgMsg.textContent = "Copia este texto."; }
+};
+document.getElementById("cfg-paste").onclick = () => {
+  if (cfgText.hidden || !cfgText.value.trim()) { cfgText.hidden = false; cfgText.value = ""; cfgText.focus(); return; }
+  try {
+    const data = JSON.parse(cfgText.value), next = {};
+    CFG_JSON.forEach(k => {
+      if (!(k in data)) return;
+      const v = JSON.parse(data[k], clean);
+      if (!v || typeof v !== "object" || (k === "favs") !== Array.isArray(v)) throw new Error(k);
+      next[k] = JSON.stringify(v);
+    });
+    CFG_TEXT.forEach(k => { if (/^[a-z0-9-]*$/.test(data[k] ?? "-!")) next[k] = data[k]; });
+    if (!Object.keys(next).length) throw new Error("vacío");
+    Object.entries(next).forEach(([k, v]) => localStorage.setItem(k, v));
+    location.reload();
+  } catch (e) { cfgMsg.textContent = "Ese código no es válido."; }
+};
 document.getElementById("manage").onclick = () => { renderChannelList(); chOverlay.classList.add("show"); };
 document.getElementById("ch-done").onclick = () => chOverlay.classList.remove("show");
 chOverlay.onclick = e => { if (e.target === chOverlay) chOverlay.classList.remove("show"); };
@@ -656,19 +691,40 @@ function renderResults() {
     : '<div class="empty">Sin resultados</div>';
 }
 
-// Películas de hoy (hasta las 6:00 de mañana) en tus canales
-function renderCine() {
-  const until = at(1, 6);
-  const films = [];
-  visible().forEach(ch => ch.events.forEach(ev => {
-    if (ev.g === "FILM" && ev.hf > nowSec() && ev.hi < until) films.push({ch, ev});
-  }));
-  films.sort((a, b) => a.ev.hi - b.ev.hi);
-  document.getElementById("cine").innerHTML = (films.length ? `<div class="wall">${films.map(({ch, ev}) => { const [label, color] = tileInfo(ch.name); return `<div class="film" ${ref(ch, ev)}>
-      <div class="art" style="--c:${color}">${label}${img(ev, "")}<span class="hour ${isNow(ev) ? "on" : ""}">${isNow(ev) ? "Ahora" : fmt(ev.hi)}</span>${isNow(ev) ? bar(ev) : ""}</div>
-      <div class="title">${star(ch, ev)}${ev.t}</div><div class="meta">${ch.name}, ${fmt(ev.hi)} a ${fmt(ev.hf)}</div></div>`; }).join("")}</div>` : "")
-    || '<div class="empty">No quedan películas hoy en tus canales</div>';
+// Cine: películas de hoy (por hora o por nota), estrenos y deporte de la semana en tus canales
+const score = ev => ev.n ? "Nota " + ev.n.toLocaleString("es-ES", {minimumFractionDigits: 1}) : "";
+const VIEWS = {hoy: "Hoy", nota: "Por nota", estrenos: "Estrenos", deporte: "Deporte"};
+let cineView = "hoy";
+function upcoming(test, unique) {
+  const seen = new Set(), list = [];
+  visible().forEach(ch => ch.events.forEach(ev => { if (ev.hf > nowSec() && test(ev)) list.push({ch, ev}); }));
+  list.sort((a, b) => a.ev.hi - b.ev.hi);
+  return unique ? list.filter(({ev}) => !seen.has(ev.t) && seen.add(ev.t)) : list;
 }
+function renderCine() {
+  const chips = `<div class="regions">${Object.entries(VIEWS).map(([k, v]) => `<button type="button" data-cine="${k}" class="${k === cineView ? "on" : ""}">${v}</button>`).join("")}</div>`;
+  let body, none;
+  if (cineView === "deporte" || cineView === "estrenos") {
+    const year = new Date().getFullYear();
+    const list = cineView === "deporte" ? upcoming(ev => ev.g === "SPORTS")
+      : upcoming(ev => (ev.g === "FILM" || ev.g === "SERIES") && ev.y >= year - 1, true);
+    body = list.slice(0, 80).map(({ch, ev}) => item(ch, ev, [ch.name, isNow(ev) ? "ahora, hasta las " + fmt(ev.hf) : when(ev.hi), score(ev)].filter(Boolean).join(", "))).join("");
+    none = cineView === "deporte" ? "No hay deporte anunciado en tus canales" : "No hay estrenos anunciados en tus canales";
+  } else {
+    const until = at(1, 6);
+    const films = upcoming(ev => ev.g === "FILM" && ev.hi < until);
+    if (cineView === "nota") films.sort((a, b) => (b.ev.n || 0) - (a.ev.n || 0));
+    body = !films.length ? "" : `<div class="wall">${films.map(({ch, ev}) => { const [label, color] = tileInfo(ch.name); return `<div class="film" ${ref(ch, ev)}>
+      <div class="art" style="--c:${color}">${label}${img(ev, "")}<span class="hour ${isNow(ev) ? "on" : ""}">${isNow(ev) ? "Ahora" : fmt(ev.hi)}</span>${isNow(ev) ? bar(ev) : ""}</div>
+      <div class="title">${star(ch, ev)}${ev.t}</div><div class="meta">${ch.name}, ${fmt(ev.hi)} a ${fmt(ev.hf)}${ev.n ? "<br>" + score(ev) : ""}</div></div>`; }).join("")}</div>`;
+    none = "No quedan películas hoy en tus canales";
+  }
+  document.getElementById("cine").innerHTML = chips + (body || `<div class="empty">${none}</div>`);
+}
+document.getElementById("cine").addEventListener("click", e => {
+  const b = e.target.closest("[data-cine]");
+  if (b) { cineView = b.dataset.cine; renderCine(); }
+});
 
 // Recordatorio: fichero de calendario con aviso 10 minutos antes
 function icsFor(ev, channel) {
