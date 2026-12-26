@@ -122,6 +122,9 @@ def annotate(guide, root):
             info["n"] = float(rating[1])
         if year:
             info["y"] = int(year[1])
+        people = re.findall(r"(?:Dirección|Reparto):\[/COLOR\]\s*([^\n\[]+)", p.findtext("desc") or "")
+        if people:
+            info["a"] = clean(" ".join(people).strip())[:200]
         if info:
             known.setdefault(title_key(plain_text(p.findtext("title"))), {}).update(info)
     for channel in guide:

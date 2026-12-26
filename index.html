@@ -290,6 +290,13 @@ iframe.embed { display:block; width:100%; aspect-ratio:16/9; border:0; border-ra
 .now-line { width:3px; box-shadow:0 0 8px var(--live); }
 .now-line::before { content:""; position:absolute; top:0; left:-4px; width:11px; height:11px; border-radius:50%; background:var(--live); }
 .sheet-art img.cover { width:140px; height:210px; }
+.fav-alert { margin:8px 12px; padding:10px 12px; border-radius:10px; background:var(--tint); border-left:4px solid var(--live); cursor:pointer; font-size:.9rem; }
+.syn { display:none; }
+#siguiente .syn, #noche .syn { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:.78rem; color:var(--muted); line-height:1.35; }
+.q-tools { display:flex; gap:8px; padding:8px 12px; }
+.q-tools select { flex:1; min-width:0; padding:7px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; }
+.drag { touch-action:none; cursor:grab; padding:4px 6px; font-size:1.3rem; color:var(--muted); user-select:none; }
+.ch-row.dragging { background:var(--tint); }
 </style>
 </head>
 <body data-tab="ahora">
@@ -481,7 +488,7 @@ function renderChannelList() {
   const on = visible();
   const off = CHANNELS.filter(ch => !ch.country && isHidden(ch)).sort((a, b) => a.name.localeCompare(b.name, "es"));
   const row = (ch, i) => `<div class="ch-row">
-    <label><input type="checkbox" data-name="${ch.name}" ${i === null ? "" : "checked"}>${ch.name}</label>
+    ${i === null || q ? "" : `<span class="drag" aria-hidden="true">≡</span>`}<label><input type="checkbox" data-name="${ch.name}" ${i === null ? "" : "checked"}>${ch.name}</label>
     ${i === null || q ? "" : `<button data-move="-1" data-i="${i}" aria-label="Subir ${ch.name}" ${i === 0 ? "disabled" : ""}>▲</button>
     <button data-move="1" data-i="${i}" aria-label="Bajar ${ch.name}" ${i === on.length - 1 ? "disabled" : ""}>▼</button>`}
   </div>`;
@@ -538,6 +545,27 @@ document.getElementById("ch-list").addEventListener("click", e => {
   savePrefs(order);
 });
 document.getElementById("ch-search").oninput = () => renderChannelList();
+// Arrastrar desde ≡ para ordenar (las flechas siguen valiendo)
+document.getElementById("ch-list").addEventListener("pointerdown", e => {
+  const handle = e.target.closest(".drag");
+  if (!handle) return;
+  e.preventDefault();
+  const row = handle.parentElement, list = row.parentElement, sheet = list.closest(".sheet");
+  row.classList.add("dragging");
+  const move = ev => {
+    const other = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".ch-row");
+    if (other && other !== row && other.querySelector(".drag"))
+      list.insertBefore(row, other.getBoundingClientRect().top < row.getBoundingClientRect().top ? other : other.nextSibling);
+    const box = sheet.getBoundingClientRect();
+    if (ev.clientY > box.bottom - 40) sheet.scrollTop += 12;
+    else if (ev.clientY < box.top + 40) sheet.scrollTop -= 12;
+  };
+  const up = () => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    savePrefs([...list.querySelectorAll(".ch-row")].filter(r => r.querySelector(".drag")).map(r => r.querySelector("input").dataset.name));
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+});
 Object.entries(GENRES).forEach(([key, label]) => {
   const b = document.createElement("button");
   b.textContent = label;
@@ -583,6 +611,8 @@ function morph(from, open) {
 const empty = msg => `<div class="empty">${genre ? "Sin resultados" : msg}</div>`;
 let guideMade = 0; // cuándo se publicó la guía, en ms
 function staleNotice() {
+  if (!navigator.onLine)
+    return '<div class="notice old" role="status">Sin conexión: ves la última guía guardada.</div>';
   if (guideMade && Date.now() - guideMade > 12 * 3600000)
     return `<div class="notice old" role="alert">⚠ La guía no se actualiza desde el ${new Date(guideMade).toLocaleString("es-ES", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}. Puede haber cambios en la programación.</div>`;
   const n = visible().filter(ch => !ch.events.some(isNow)).length;
@@ -661,7 +691,7 @@ function item(ch, ev, meta) {
 }
 function group(ch, list) {
   return `<div class="group">${tile(ch.name)}<div class="lines"><h3>${ch.name}</h3>${list.map(ev => `<div class="line${isNow(ev) ? " now" : ""}" ${ref(ch, ev)}>
-    <time>${fmt(ev.hi)}</time><div class="info"><div class="title">${star(ch, ev)}${ev.t}</div>${isNow(ev) ? bar(ev) : ""}</div></div>`).join("")}</div></div>`;
+    <time>${fmt(ev.hi)}</time><div class="info"><div class="title">${star(ch, ev)}${ev.t}</div>${ev.d ? `<div class="syn">${ev.d}</div>` : ""}${isNow(ev) ? bar(ev) : ""}</div></div>`).join("")}</div></div>`;
 }
 
 function renderNoche() {
@@ -682,23 +712,38 @@ function liveBtn(ch, label = "▶ Directo") {
 function renderResults() {
   const box = document.getElementById("results");
   document.getElementById("main").classList.toggle("searching", !!query);
-  if (!query) { box.innerHTML = ""; return; }
+  if (!query) { qCh = qDay = ""; box.innerHTML = ""; return; }
   const found = [];
   CHANNELS.forEach(ch => {
     const byChannel = norm(ch.name).includes(query);
     let n = 0;
     ch.events.forEach(ev => {
       if (ev.hf <= nowSec() || (genre && ev.g !== genre)) return;
-      if (norm(ev.t).includes(query) || (byChannel && n++ < 3)) found.push({ch, ev});
+      if (norm(ev.t).includes(query) || (query.length > 3 && norm((ev.a || "") + " " + (ev.d || "")).includes(query)) || (byChannel && n++ < 3)) found.push({ch, ev});
     });
   });
   found.sort((a, b) => a.ev.hi - b.ev.hi || isHidden(a.ch) - isHidden(b.ch));
+  const dayOf = ev => new Date(ev.hi * 1000).toDateString();
+  const options = (values, sel, all, label) => `<option value="">${all}</option>` + values.map(v => `<option value="${v}" ${v === sel ? "selected" : ""}>${label(v)}</option>`).join("");
+  const chans = [...new Set(found.map(f => f.ch.name))], days = [...new Set(found.map(f => dayOf(f.ev)))];
+  if (!chans.includes(qCh)) qCh = "";
+  if (!days.includes(qDay)) qDay = "";
+  const tools = found.length ? `<div class="q-tools"><select id="q-ch" aria-label="Canal">${options(chans.sort((a, b) => a.localeCompare(b, "es")), qCh, "Todos los canales", v => v)}</select>
+    <select id="q-day" aria-label="Día">${options(days, qDay, "Todos los días", v => new Date(v).toLocaleDateString("es-ES", {weekday: "short", day: "numeric"}))}</select></div>` : "";
+  found.splice(0, found.length, ...found.filter(f => (!qCh || f.ch.name === qCh) && (!qDay || dayOf(f.ev) === qDay)));
   const max = 60;
-  box.innerHTML = found.length
+  box.innerHTML = tools + (found.length
     ? `<div class="notice">${found.length} emisiones${found.length > max ? `, se muestran las ${max} primeras` : ""}</div>` +
       found.slice(0, max).map(({ch, ev}) => item(ch, ev, ch.name + ", " + (isNow(ev) ? "ahora, hasta las " + fmt(ev.hf) : when(ev.hi)))).join("")
-    : '<div class="empty">Sin resultados</div>';
+    : '<div class="empty">Sin resultados</div>');
 }
+let qCh = "", qDay = "";
+document.getElementById("results").addEventListener("change", e => {
+  if (e.target.id === "q-ch") qCh = e.target.value;
+  else if (e.target.id === "q-day") qDay = e.target.value;
+  else return;
+  renderResults();
+});
 
 // Cine: películas de hoy (por hora o por nota), estrenos y deporte de la semana en tus canales
 const score = ev => ev.n ? "Nota " + ev.n.toLocaleString("es-ES", {minimumFractionDigits: 1}) : "";
@@ -846,6 +891,15 @@ viewBtn.onclick = () => {
   document.getElementById("main").scrollTop = 0;
 };
 labelView();
+function favAlert() {
+  const soon = [];
+  favorites.forEach(f => {
+    const ch = CHANNELS.find(c => c.name === f.ch);
+    const ev = ch?.events.find(x => x.t === f.t && x.hf > nowSec() && x.hi < nowSec() + 3600);
+    if (ev && !soon.some(s => s.ev === ev)) soon.push({ch, ev});
+  });
+  return soon.sort((a, b) => a.ev.hi - b.ev.hi).map(({ch, ev}) => `<div class="fav-alert" ${ref(ch, ev)}><b>★ ${isNow(ev) ? "Ahora" : "En " + Math.max(1, Math.round((ev.hi - nowSec()) / 60)) + " min"}</b> ${ev.t} · ${ch.name}</div>`).join("");
+}
 function renderAhora() {
   let html = "";
   byUse(visible()).forEach(ch => {
@@ -853,7 +907,7 @@ function renderAhora() {
     if (now && matches(ch, now)) html += item(ch, now, compact ? `${ch.name} · ${fmt(now.hf)}` : `${ch.name}, hasta las ${fmt(now.hf)} · quedan ${left(now)}`);
   });
   const keep = slide;
-  document.getElementById("ahora").innerHTML = staleNotice() + (compact ? "" : hero())
+  document.getElementById("ahora").innerHTML = staleNotice() + favAlert() + (compact ? "" : hero())
     + (!html ? empty("Sin emisiones actuales") : compact ? `<div class="compact">${html}</div>` : html);
   slide = keep;
   showSlide(false);
@@ -1427,6 +1481,23 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
 try { document.querySelector(`nav button[data-tab="${localStorage.getItem("tab")}"]`)?.click(); } catch (e) {}
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); loadGuide(); } });
 addEventListener("online", () => loadGuide());
+
+// Deslizar a los lados cambia de pestaña (salvo donde ya se desliza otra cosa)
+let swipe = null;
+const mainBox = document.getElementById("main");
+mainBox.addEventListener("touchstart", e => {
+  swipe = e.touches.length === 1 && !query && !e.target.closest(".hero, #parrilla, .regions, .filters, .grid-tools, select, input") ? e.touches[0] : null;
+}, {passive: true});
+mainBox.addEventListener("touchend", e => {
+  if (!swipe) return;
+  const dx = e.changedTouches[0].clientX - swipe.clientX, dy = e.changedTouches[0].clientY - swipe.clientY;
+  swipe = null;
+  if (Math.abs(dx) < 80 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+  const tabs = [...document.querySelectorAll("nav button[data-tab]")];
+  tabs[tabs.findIndex(b => b.classList.contains("active")) + (dx < 0 ? 1 : -1)]?.click();
+}, {passive: true});
+addEventListener("online", () => renderAll());
+addEventListener("offline", () => renderAll());
 </script>
 </body>
 </html>
